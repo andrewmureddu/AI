@@ -975,6 +975,14 @@ layer of this map is what is new), **with one N2 candidate flagged in §3 below.
 > Legendre face breaks where composition does**. Heavy tails have no order at all.
 > P-B is retrodicted as this condition's order-2 clause.
 >
+> **⟳ Correction (2026-12-08, [D13](#d13--does-the-order-0-exponent-interpolate-with-range-and-what-is-the-091),
+> [recheck](../experiments/D10-composition-lens/recheck_leg_B.py)).** The order-0
+> numbers in the previous paragraph, ~N^1.0252 and 68.6%, are a sparse-level
+> artifact (the level e = −1/4 has three compositions). Thermodynamically the gap
+> is **0.00113 per site**, on [−1/4, −1/6], with c < 0 on **14.2%** of e. It is
+> still extensive, so exponent 1 holds asymptotically, but D10's sizes don't
+> measure it. "Φ\* is the hull" and the q=2 control stand.
+>
 > **C3 answers [`FLOORS.md`](../invariants/FLOORS.md) §4's live question** — the
 > residue is the invariant content of the largest group ⊎ fails to pin — but only
 > after the audit **forced a correction** to the rule as first written (a chart is
@@ -1262,6 +1270,9 @@ below); the stone's content is *placement* only.
 > intruder depth, or the max over a fixed interior fraction of the band. D10's own
 > numbers are unaffected (its models have no band-edge lumps). Novelty stays
 > **N0**, as declared.
+> *(⟳ 2026-12-08: "D10's own numbers are unaffected" is wrong for leg B. Its
+> mean-field magnitude is the same kind of lump in the band's interior. See
+> [D13](#d13--does-the-order-0-exponent-interpolate-with-range-and-what-is-the-091).)*
 
 **The claim.** D10 measured the order-0 (concavity) defect D(N) = N·max(ŝ − s)
 at N^1.0252 for a long-range first-order model and exactly 0 for a 1-D chain

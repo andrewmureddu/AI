@@ -160,6 +160,15 @@ thermodynamics. For Ising the lowest one (m = 6 against m = 4 and 8) has depth
 multinomials, a log-binomial chain) have no lumps, so D10's numbers stand. But the
 definition needs one clause it never had:
 
+> **⟳ Correction (2026-12-08, [D13 pre-registration §0](../D13-range-crossover/PREREGISTRATION.md),
+> [D10 recheck](../D10-composition-lens/recheck_leg_B.py)).** "D10's numbers stand" is
+> wrong for D10's leg B. The mean-field multinomial has no band-edge lumps, but it
+> has an interior one. The level e = −1/4 is reached by only three compositions,
+> under a hull through dense neighbours, and it produced D10's 0.17 per site
+> (thermodynamically 0.00113). The clause below fixes the band edge. Sparse interior
+> levels need binning (D13 bins energies at width ½, many levels per bin) or the
+> continuum limit.
+
 > **The order-0 defect is the max of N(ŝ − s) over a fixed interior fraction of the
 > energy band, or equivalently the depth of the intruder under the hull's
 > bitangent. It is not the max over every level.** Excitation combinatorics at the

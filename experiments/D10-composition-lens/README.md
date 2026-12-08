@@ -19,6 +19,20 @@ q=3 and its defect is *exactly zero*. The surviving claim is the weaker one the
 pre-registration named in advance as the alternative — **long-range interaction
 opens the possibility of non-additivity; a first-order transition realizes it.**
 
+> **⟳ Correction (2026-12-08, [`recheck_leg_B.py`](./recheck_leg_B.py),
+> [D13 pre-registration §0](../D13-range-crossover/PREREGISTRATION.md)).** Leg B's
+> **magnitudes** for mean-field q=3 are a sparse-level artifact. They are the defect
+> (0.1723 per site, slope 1.0252), the non-concave interval and the 68.6% with c < 0.
+> The maximum sits at e = −1/4 exactly, a level that only the three permutations of
+> (0, N/2, N/2) reach, under a hull drawn through well-populated neighbours. The
+> thermodynamic gap is **0.00113 per site**, 150× smaller. The interval where
+> ŝ ≠ s is **[−1/4, −1/6]**, and c < 0 holds on **14.2%** of e. The defect is still
+> extensive, so exponent 1 holds asymptotically. D10's sizes do not measure it:
+> coarse-grained exact data give slopes 0.58–0.97, depending on bin width.
+> What stands: the q=2 control and its zero, the 1-D chain, the killed hypothesis
+> and the surviving "first-order realizes it", and the qualitative claim that
+> Φ\* is the hull and not s. Details are in §2.
+
 Run: `python3 run.py` (~45 s, pure numpy). Numbers: [`verdict.json`](./verdict.json).
 
 ---
@@ -70,6 +84,43 @@ and a non-additive one cannot.
   for the concave models and to 1.45e-2 → 5.59e-3 (improving with grid resolution)
   for q=3. Carries no evidential weight; it is here to show the hull code is not
   the two-copy code wearing a hat.
+
+> **⟳ Correction (2026-12-08, [`recheck_leg_B.py`](./recheck_leg_B.py) →
+> [`recheck_leg_B.json`](./recheck_leg_B.json)).** The q=3 row of the table above, B1,
+> B3's magnitude and B4's fraction measure **sparse exact levels, not thermodynamics**.
+> The text above is kept as it was run. `run.py` groups levels by the integer key
+> Σ n_c², and some keys are reached by very few compositions.
+>
+> - **R1. Where the max sits.** e = −1/4 exactly is reached only by the three
+>   permutations of (0, N/2, N/2), at entropy 0.657 → 0.690 per site (→ ln 2) over
+>   N = 64…1024. Its neighbours, which the hull passes through, sit near 0.87. That
+>   gap is the 0.16–0.17 per site in B3, and its N-independence is where the slope
+>   1.0252 comes from.
+> - **R2. Continuum, the N → ∞ limit of the same s(e).** The maximum of ŝ − s is
+>   **0.00113 per site** (at e = −3/16). ŝ ≠ s on the bitangent interval
+>   **[−1/4, −1/6]**, not [−0.4981, −0.1667]. c < 0 on **[−0.2141, −0.1668] = 14.2%**
+>   of e, not 68.6%.
+> - **R3. D10's exact data, coarse-grained into bins of width w/N.** For w = 1, 2, 4,
+>   D(N = 64…1024) runs from 0.12–0.46 up to 2.07–2.16 nats, with fitted slopes
+>   **0.58 / 0.66 / 0.97**. The per-site value at N = 1024 is 0.0020–0.0021, still
+>   about twice the continuum value. **At these sizes the exponent is not measured.**
+>
+> **Status of each item.**
+> - **B1 is withdrawn as stated.** The thermodynamic interval is [−1/4, −1/6], so
+>   the agreement claimed with Ispolatov & Cohen 2001 needs re-reading against the
+>   paper. That check is not done here.
+> - **B3 is withdrawn as a measurement.** The registered exponent 1 holds
+>   asymptotically, by the closed-form continuum (an extensive gap of 0.00113 per
+>   site), not by this run.
+> - **B4 keeps its sign finding** (c < 0 on a non-empty interval for q=3, nowhere
+>   for the controls). Its 68.6% becomes 14.2%.
+> - **B2 and B3b are unaffected.** The q=2 entropy is log-binomial in one variable,
+>   with no sparse keys, and its continuum gap is exactly 0. So the control's zero
+>   and the killed hypothesis stand.
+>
+> D12 later said "D10's own models have no lumps, so D10's numbers stand". That
+> sentence is wrong for this leg. This is D12's band-edge failure (sparse levels
+> under a hull through dense ones) occurring in the band's interior.
 
 **What this buys.** The canonical ensemble sees only ŝ. Where ŝ ≠ s the two
 ensembles are inequivalent and **Φ\* is not s but its concave hull** — floor 2's
@@ -215,7 +266,9 @@ that it passes.
 - **Equilibrium / stationary throughout**, inheriting the tower's own restriction.
 - **"Long-range" is one mean-field pair**, not a 1/r^σ family. The exponent-1
   defect is established for the extreme case; where the crossover sits in σ is
-  untouched.
+  untouched. *(⟳ 2026-12-08: the exponent 1 is established by the continuum
+  calculation, not by this run's sizes. See the correction in §2. The 1/r^α family
+  is [D13](../D13-range-crossover/).)*
 - **The forceful short-range control is missing.** The 1-D chain's entropy is
   log-binomial and therefore *exactly* concave, so its zero is close to an
   identity — registered as a weakness in advance (B3c). The version with teeth is

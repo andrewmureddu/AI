@@ -223,6 +223,20 @@ the entropy but its envelope** — floor 2's Legendre face, the identity that ma
 free energy and entropy one object seen twice, fails precisely on the interval
 where composition fails.
 
+> **⟳ Correction (2026-12-08, [D10 leg B recheck](../experiments/D10-composition-lens/recheck_leg_B.py),
+> [D13 pre-registration §0](../experiments/D13-range-crossover/PREREGISTRATION.md)).**
+> The two numbers in this paragraph come from sparse exact levels, not from
+> thermodynamics. N^1.0252 is driven by the level e = −1/4, which only three
+> compositions reach, sitting under a hull through dense neighbours. The same
+> artifact gives the 68.6%. The continuum mean-field entropy gives a gap of
+> **0.00113 per site**, non-concave on **[−1/4, −1/6]**, with c < 0 on **14.2%** of
+> e. The defect is still extensive, so the exponent is 1 asymptotically. At D10's
+> sizes (N ≤ 1024) the exponent is not measured: coarse-grained slopes are
+> 0.58–0.97. The argument of this paragraph survives because it needs only a
+> positive gap: Φ\* is the hull, and floor 2's Legendre face fails on that
+> interval. The paragraph below is unaffected. The q=2 continuum entropy is
+> concave (β = 2·artanh m / m decreases with e), so its zero is not an artifact.
+
 *A pre-registered hypothesis died here and the weaker one survived.* "Long-range ⇒
 non-additive" is **false**: the mean-field q=2 model is exactly as long-range and
 its defect is *exactly zero*, because its transition is continuous. Long range
