@@ -1,0 +1,32 @@
+{
+ "N": 320,
+ "de_total": 0.5,
+ "lnf_final": 1e-06,
+ "seed": 1,
+ "pilots": {
+  "q20_a0.5_r2": {
+   "ok": false,
+   "stopped_by_hand": true,
+   "seconds": 518.2,
+   "diagnosis": "probe with the same window (seed 7, WL_MAXTRIALS=2e9) aborted: 286 of 294 bins ever visited; never visited: bins 286-293, e_centre -0.02173 ... -0.01078 (all above e* = -0.025)"
+  },
+  "q20_a0.5_r2b": {
+   "ok": true,
+   "q": 20,
+   "alpha": 0.5,
+   "window": [
+    -0.47,
+    -0.0234375
+   ],
+   "nbin": 286,
+   "visited": 286,
+   "widest_edge": [
+    -0.4489210009,
+    -0.025779611
+   ],
+   "widest_edge_bins": 271,
+   "bitangent_slope": 6.212187918021446,
+   "seconds": 27.8
+  }
+ }
+}

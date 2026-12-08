@@ -1,0 +1,268 @@
+# D13 pre-registration — written before any production measurement
+
+Works [D13](../../questions/UNKNOWN-LAWS.md#d13--does-the-order-0-exponent-interpolate-with-range-and-what-is-the-091).
+D10 measured the order-0 (concavity) defect at exponent 1 for mean-field
+coexistence; D12 measured (d−1)/d for nearest-neighbour coexistence in d = 2. D10's
+scope note left the question in between untouched: *where in the range of the
+interaction does the exponent change, and how?* This stone puts both ends on one
+family, a q-state Potts ring with couplings J(r) ∝ r^−α, and asks whether the
+exponent is a **continuous function of α** or jumps between D12's plateaus.
+
+The prior-art note is in the register entry and was written first. It
+concludes **N0 for the asymptotic exponent**: the coupling across a wall,
+W ~ N^{2−α} for 1 < α < 2, is textbook in d = 1 (Dyson, Thouless, Kosterlitz,
+Cardy; contour proofs by Fröhlich–Spencer and Cassandro–Ferrari–Merola–Presutti)
+and stated for all d by Affonso–Bissacot–Endo–Handa, and α < d is mean field
+(Cannas–Tamarit; Campa–Dauxois–Ruffo). The candidate content is the
+**finite-size crossover** between a homogeneous branch (cost ∝ N) and the slab
+(cost ∝ W(N)), together with the account it gives of the one published exponent
+for this quantity, Reynal & Diep's **0.91(2)** at q = 3, σ = α − 1 = 0.5. That
+is N1 at most. The prior-art sources were read through abstracts only (see
+§4).
+
+**What was done before this file was written** (and nothing else):
+1. The prior-art note (register entry).
+2. `theory.py`: exact and closed-form, no sampling. It computes the continuum
+   mean-field entropy (T1), re-checks D10's mean-field number (T2, §0 below),
+   the exact wall sum W(N; α) for `wl.c`'s couplings, verified against the
+   brute-force double sum (T3), and the two-branch predictions at the
+   registered sizes with their spread under corrections (T4). Output:
+   `theory.json`.
+3. `wl.c` (binned Wang–Landau) and `enum.c` (exact enumeration) written and
+   **validated** on six small rings covering α = 0.5, 1.25, 1.5, 1.75 and 3.0
+   and q = 3, 4, 5 and 20. Five windows span the whole band; one is mid-band.
+   The populated bins match exactly in all six, and max |Δ ln Ω| ≤ **0.025**
+   (`validate.py`, `validation.json`). No defect was computed.
+4. **Pilots** at sizes excluded from every fit (N = 192; N = 320 for α = 0.5),
+   used only to place windows and time the code. `pilot.py` reports the
+   endpoints and slope of the hull's widest edge and the run time. It never
+   computes the defect, and none was looked at (`pilot_N192.json`,
+   `pilot_N320.json`):
+
+| pilot | widest hull edge, e | slope | seconds |
+|---|---|--:|--:|
+| q=20 α=0.5 (N=320) | −0.4489 → −0.0258 | 6.2122 | 28 |
+| q=20 α=1.25 | −0.4550 → −0.0400 | 6.2719 | 39 |
+| q=20 α=1.5 | −0.4550 → −0.0609 | 6.3705 | 8 |
+| q=20 α=1.75 | −0.4602 → −0.1157 | 6.5584 | 7 |
+| q=20 α=3.0 | 5 bins wide (no intruder) | 9.0271 | 21 |
+| q=3 α=1.5 | −0.3091 → −0.2752 | 3.1971 | 6 |
+
+   α = 0.5 needed two failed attempts first, both recorded in `pilot.py` and
+   the JSON. At N = 192 the window bottom (−0.485) reached the lumpy levels a
+   few flipped spins above the ground state. At N = 320 the window top (−0.010)
+   ran past the band: near mean field almost no states lie above
+   e* = −1/(2q), and 8 bins were never visited. Both fixes are window rules
+   (§1).
+
+---
+
+## 0. Found before registration: D10's mean-field magnitude is a sparse-level artifact
+
+Checking the two-branch bound against D10's mean-field q = 3 number (D10 leg B:
+defect 0.1723 per site at N = 1024, slope 1.0252) found that D10's maximum sits
+at **e = −1/4 exactly**. D10 groups exact levels by the integer key Σ n_c², and
+only the three permutations of (0, N/2, N/2) reach that key. That level's entropy
+is 0.690 per site (≈ ln 2), while its neighbours, which the hull passes through,
+sit near 0.87. The thermodynamic gap, the maximum of ŝ − s for the continuum
+mean-field entropy, is **0.00113 per site**: 150× smaller, still positive, still
+extensive (`theory.py` T2, `theory.json`).
+
+So D10's *exponent* 1 survives for mean-field coexistence and its *magnitude* does
+not. D12's sentence "D10's own models have no lumps, so D10's numbers stand" is
+wrong for leg B. This is the same failure D12 found at the band edge, sparse
+exact levels under a hull drawn through dense ones, here in the band's
+interior. D13 is immune at production sizes because it bins energies (width ½ in
+total energy, so many levels per bin), and the window rules below keep sparse
+regions out of the window. The correction to D10 is recorded here and in the
+register. Propagating it to D10's pages and `SYNTHESIS.md` is separate work.
+
+---
+
+## 1. The definition and the run
+
+**Model (`wl.c`).** N sites on a ring, H = −Σ_{i<j} J(r_ij) δ(s_i, s_j),
+J(r) ∝ d(r)^−α with d(r) = (N/π) sin(πr/N) the chord distance, normalized so
+each site's total coupling is 1 (Kac). The ground state is e = −½ and the
+β = 0 mean energy is exactly e* = −1/(2q) for every α and N.
+
+**Entropy.** s(e) = ln Ω_bin(e)/N, with bins of width **½ in total energy**
+(de = 0.5/N) and nbin = round((e_hi − e_lo)·N/0.5). Binning shifts ln Ω by a smooth
+O(1) function of β, and over the intruder β is constant to O(D/N). ŝ is the
+exact upper concave envelope (D10's monotone-chain hull, copied verbatim).
+
+**The statistic: the intruder depth.** D = N · max(ŝ − s) over the bins strictly
+inside the **widest edge of the hull**. This is the definition D12 had to adopt
+after its registered max-over-every-level picked up band-edge lumps. Here it is
+registered from the start. The exponent b is the unweighted least-squares slope
+of ln D on ln N over the registered sizes.
+
+**Settings, fixed now.** Wang–Landau, Belardinelli–Pereyra schedule exactly as
+D12 after its Amendment A (initial-phase halving when every bin has been visited
+since the last halving, then 1/t); ln f_final = 1e-6; **seeds 1, 2, 3** for every
+system and size. Point estimate: the defect of the seed-averaged ln g, where each
+seed's ln g is first shifted to zero mean over the window. Errors: the standard
+deviation across seeds of the per-seed defects (or per-seed slopes), divided by
+√3.
+
+**Window rules.**
+- *Bottom.* At least 2.9 units of total energy above the ground state at the
+  smallest registered size. That is where the pilots found every bin populated.
+- *Top.* Inside the populated band. For α = 0.5 the top is **one bin above e***,
+  because almost no states lie further up and the disordered vertex lies below
+  e* (it has ds/de = β_t > 0).
+- *Margins.* Both endpoints of the widest hull edge must lie inside the window,
+  at least 2% of its width from either end; for α = 0.5 the top margin is
+  replaced by "the window contains e*". A production run that breaks a margin is
+  rerun on a wider window and reported.
+- *Aborts.* A run that aborts on a never-visited bin is rerun with that edge
+  moved inward by the minimum that populates it (margins still enforced) and
+  reported as an amendment.
+
+| system | q | α | regime (asymptotic b) | registered sizes N | window e |
+|---|--:|--:|---|---|---|
+| **A** | 20 | 0.5 | strong long range, mean field (1) | 256, 512, 1024, 2048 | [−0.470, e* + 0.5/N] |
+| **B** | 20 | 1.25 | weak long range, near the lower kink (0.75) | 128, 256, 512, 1024 | [−0.477, −0.020] |
+| **C** | 20 | 1.5 | weak long range (0.5) | 128, 256, 512, 1024, 2048 | [−0.477, −0.020] |
+| **E** | 20 | 1.75 | weak long range (0.25) | 128, 256, 512, 1024, 2048 | [−0.477, −0.020] |
+| **F** | 20 | 3.0 | short range: no transition in d = 1 (0) | 128, 256, 512, 1024 | [−0.477, −0.020] |
+| **G** | 3 | 1.5 | weak long range, weak first order (0.5) | 128, 256, 512, 1024, 2048 | [−0.420, −0.120] |
+
+*(There is no system "D": the letter names the defect.)* q = 20 is first order throughout 1 < α ≤ 1.75 by Reynal & Diep's σ_c(q), which is
+≥ 0.965 for q ≥ 9. α = 0.5 starts at N = 256 because at N = 128 its ordered
+vertex is ~6 flipped spins above the ground state, among lumpy levels. The top of
+B–F is −0.020 rather than the pilots' −0.010: at α = 1.25 the band top moves toward
+e* as N grows (more of the Kac weight sits in the tail), and −0.020 keeps a
+margin of ≥ 0.02 above every pilot vertex. **Expected cost** from the pilots,
+scaling as N²: about 6 CPU-hours, or 1.5–2 h on 4 cores.
+
+---
+
+## 2. At-risk predictions
+
+The numbers come from `theory.json`. "Spread" means the range of the effective
+exponent of min(gN, κW(N)) + c_ln·ln N + c0 over c_ln ∈ [−1, 0] (wall
+translational entropy) and c0 ∈ [−3, 3] (local interface free energy), using
+mean-field g and κ. Every band is that spread, widened by about 0.03.
+
+**P1 — the core (C, α = 1.5).** b = **0.54 ± 0.12**, i.e. in **[0.42, 0.66]**
+(wall-sum exponent 0.502; spread [0.463, 0.642]; asymptote 0.5). The named
+alternatives, **1** (range does not matter below α = 2; the strong-long-range
+class) and **0** (bounded; the 1-D short-range class), must each be excluded by
+more than 3 error bars. Otherwise the leg is recorded as *not discriminating*,
+whatever the central value.
+
+**P2 — a second point on the line (E, α = 1.75).** b in **[0.22, 0.52]**
+(W: 0.308; spread [0.265, 0.503]; asymptote 0.25), excluding 0 and 1 by more than 3
+error bars.
+
+**P3 — the slope of the line.** **b(1.5) − b(1.75) in [0.10, 0.30]**, and above 0
+by more than 3 combined error bars. (W: 0.194; spread under paired corrections
+[0.139, 0.213]; asymptote 0.25.) This is the leg that makes "a continuous index
+of range" more than "two exponents between 0 and 1". A step function between
+D12's plateaus would give a difference near 0.
+
+**P4 — the strong-long-range plateau is mean field (A, α = 0.5).** b in
+**[0.90, 1.10]**, **and** D/N at N = 2048 within **10%** of the continuum
+mean-field barrier **g_MF(q = 20) = 0.16787** (`theory.json` T1). For α < d the
+thermodynamics is mean field, and the homogeneous branch is cheaper than the
+slab by 3×: 0.168 against κW/N ≈ 0.47 per site. This is also the first
+measurement of a mean-field order-0 magnitude since §0 voided D10's.
+
+**P5 — the slab's cost is the long-range coupling across it (C, α = 1.5).**
+D/W(N) at N = 2048 within **20%** of κ̂ = β̂_t · [(x̄²_o + x̄²_d)/2 − 1/q]. Here β̂_t
+is the slope of the widest hull edge, and x̄²_o, x̄²_d are the measured
+⟨Σ_c x_c²⟩ (`wl.c`'s overlap) in the bins that contain the edge's two endpoints,
+all from the same seed-averaged run. Where P1 says "an exponent near ½", this
+says the defect *is* the wall energy, as D12's P3 said the defect is the
+interface tension. The mean-field value of κ is 2.650. Its direction of approach
+is not registered.
+
+**P6 — the short-range control (F, α = 3).** Either **D < 0.5 at every size** or
+**b < 0.15**. In d = 1 a summable coupling gives finite walls, whose position
+entropy wins, so there is no coexistence and no intruder. The N = 192 pilot
+already showed none. If F's defect grows like a power of N, the "range" in
+P1–P3 is not what sets the exponent.
+
+**P7 — the crossover near the lower kink (B, α = 1.25). Weak leg, declared
+weak.** b in **[0.70, 1.05]**, **and** the local slope between the two largest
+sizes is smaller than between the two smallest. The two-branch model with
+mean-field parameters puts N_× ≈ 284 inside the range and predicts local slopes
+falling from 1.0 to 0.70 (spread of b: [0.755, 0.974]). A clean wall-only
+exponent, 0.69 at these sizes, sits at the band's lower edge, so this leg cannot
+by itself tell the two-branch account from a wall-only one. Its job is the
+falling local slope.
+
+**P8 — the 0.91 (G, q = 3, α = 1.5).** The mean-field crossover for q = 3 is at
+N_× ≈ 1.7 × 10⁴, above every registered size, so G should sit on the
+homogeneous branch. Registered: **b(G) ≥ 0.75 and b(G) − b(C) ≥ 0.20**: same α,
+same W, only κ/g different. *Precondition:* D(G) ≥ 1.0 at N = 2048. If D is
+smaller, corrections of order ln N swamp it (spread [0.19, 1.0]) and the leg is
+recorded as **not discriminating**, a reading registered now. Caveat registered
+now too: G's pilot coexistence (width 0.034 in e, slope 3.20) is far from mean
+field's (width 0.083, slope 2.77), so the mean-field κ/g that places N_× is a
+weak guide for this chain.
+
+## 3. Declared identities and code checks (no evidential weight)
+
+**I1.** D equals ln(P_max/P_min) of the canonical energy histogram at β equal
+to the widest edge's slope, restricted to that edge's interval (a Legendre shift
+of a straight line). This is how Reynal & Diep's F^s is defined, so the
+comparison in P8 is with *their* quantity up to boundary conditions. Checked to
+round-off.
+
+**I2.** At A (α = 0.5) and the largest size, the widest edge's slope lies within
+**2%** of the exact mean-field β_t = 6.2160 (pilot: −0.06% at N = 320). This checks
+that the binned density of states is mean field where it must be.
+
+**I3.** Every registered run satisfies the window rules (§1). Violations are
+reported with the rerun.
+
+## 4. What each outcome would mean
+
+- **P1 ∧ P2 ∧ P3 ∧ P6 pass:** the order-0 exponent is a continuous function of
+  range, b = 2 − α in d = 1 between the strong-long-range plateau (1) and the
+  short-range value (0). D12's "0 / (d−1)/d / 1" becomes the plateaus and kinks
+  of b(α) = clip((2d − α)/d, (d−1)/d, 1), and D10's "range sets the exponent"
+  gets its function. N0 for the asymptotics, as declared.
+- **P3 fails with P1, P2 passing:** two exponents strictly between 0 and 1, but
+  not on a line of slope −1/d. The interpolation is real; its form is not the
+  wall sum's.
+- **P1 or P2 near 1:** at these sizes weak long range looks like strong long
+  range. Either the homogeneous branch wins far beyond mean field's N_× (then
+  P5 also fails) or the account is wrong.
+- **P4 passes:** §0's correction stands on a measurement, and the mean-field
+  plateau has a magnitude that is thermodynamics, not number theory.
+- **P5 fails with P1 passing:** the exponent is right and the mechanism is not
+  identified. The slab's cost would not be the long-distance overlap deficit.
+- **P7 and P8 pass:** the crossover is real and pulls apparent exponents toward
+  1 below N_×, and Reynal & Diep's 0.91 is pre-asymptotic: the only content
+  above N0. **P8 fails with D(G) ≥ 1:** q = 3 is on the wall branch already at
+  N ≤ 2048, so the 0.91 is not this crossover and conflicts with this stone's
+  numbers unless their F^s is a different quantity.
+
+## 5. Known weaknesses, registered now
+
+- **The asymptotics are in the literature** (prior-art note). The risk is in
+  whether *this* definition reproduces them at these sizes, and in the
+  crossover.
+- **The prior-art sources were read through search-engine abstracts only**;
+  arxiv.org and HAL were unreachable from this session. Reynal & Diep 2005's
+  exact definition of F^s, and arXiv:2611.25764, need a specialist read before
+  any N1 claim is made.
+- **Finite sizes span a factor of 16** (8 for A, B and F). Corrections of order
+  ln N and of order 1 are expected; the bands include them via the spread above,
+  but the coefficients are unknown.
+- **The two-branch parameters are mean-field.** g and κ for the chains differ
+  (the pilot slopes are 1–6% above mean field for q = 20 and 15% above it for
+  q = 3), so N_× is an order-of-magnitude guide. P1–P6 do not depend on it; P7
+  and P8 do.
+- **d = 1 cannot see the upper plateau.** In one dimension (d−1)/d = 0 coincides
+  with "no coexistence", so D13 tests the lower kink and the slope, not a
+  non-zero short-range plateau. That needs d = 2 with 2 < α < 3, at about
+  N² cost per move.
+- **Wang–Landau systematic error** beyond seed scatter is bounded only by the
+  validation (≤ 0.025 per bin on tiny rings).
+- **Boundary conditions differ from Reynal & Diep's** (Kac + chord distance
+  against infinite-image sums). This changes N_× by O(1) factors, not the
+  exponents.

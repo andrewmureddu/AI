@@ -1297,6 +1297,112 @@ interface-tension literature are reading one floor-0 quantity at two ranges.
 N^{(d−1)/d} cases as one exponent of one composition defect — then even the
 placement is N0.
 
+### D13 — Does the order-0 exponent interpolate with range, and what is the 0.91?
+
+**Engine:** gap prediction. [D10](#d10--is-there-a-floor-0-and-is-it-a-composition-law)'s
+scope note ("'long-range' is one mean-field pair, not a 1/r^σ family; where in σ
+the defect turns on is untouched"), and the *Next* line of the
+[D12 log](../research-log/2026-11-19-D12-surface-defect.md). **Novelty: N0 for
+the asymptotic exponent, declared before the work. The finite-size crossover is
+the only candidate content, at N1 at most** (prior-art note below).
+**Status: ⟳ REGISTERED 2026-12-08. Pre-registration committed; no D13 defect has
+been computed.
+[`experiments/D13-range-crossover/`](../experiments/D13-range-crossover/).**
+
+**The claim.** D10 measured the order-0 defect at exponent 1 for mean-field
+(infinite-range) coexistence, and D12 at (d−1)/d for nearest-neighbour coexistence. Put
+the two on one family: a ring of q-state Potts spins with couplings J(r) ∝ r^−α,
+Kac-normalized so the energy is extensive at every α. *(R&D below write
+1/r^{1+σ}; in d = 1, α = 1 + σ.)* Coexistence costs the coupling across the
+two walls of a slab, and that sum, W(N), grows as N^{2−α} for 1 < α < 2. So the
+asymptotic exponent is a continuous, piecewise-linear function of range,
+
+> **b(α) = 1 for α ≤ d, (2d − α)/d for d < α < d+1, (d−1)/d for α ≥ d+1**,
+
+which in d = 1 falls from 1 to 0 along b = 2 − α. If so, order 0 is not a
+three-valued classifier but **a continuous index of range with two kinks**, and
+D12's three values are its plateaus and its one-dimensional endpoint.
+
+**The finite-size claim, which is the part that can be new.** At finite N a
+second state class competes with the slab: a spatially homogeneous state at the
+intermediate energy, whose cost is extensive, g·N, with g the Landau barrier
+per site. The defect is set by the cheaper of the two,
+
+> **D(N) ≈ min(g·N, κ·W(N))**, with κ = β_t·[(x²_o + x²_d)/2 − 1/q] the
+> long-distance overlap deficit across a wall,
+
+so the slab wins only above **N_× ≈ (κc/g)^{1/(α−1)}**, where c = W/N^{2−α}. N_×
+diverges as α → 1⁺, which keeps b(α) continuous at the lower kink. Below N_× the
+measured exponent is pulled toward 1. With mean-field κ and g, N_× is ~10² for
+q = 20 at α = 1.5 but **~1.7 × 10⁴ for q = 3 at α = 1.5**. That falls inside
+the only published exponent for this quantity in this family:
+Reynal & Diep (2005) fit **0.91(2)** for q = 3, σ = 0.5 over L = 256…65 536,
+where the asymptotic value is 0.5. The account retrodicts that number. It has
+not been tested.
+
+**Found before registration, and a correction to D10.** Checking the two-branch
+bound against D10's mean-field q = 3 number exposed an artifact. D10's maximum,
+**0.17 per site** (the source of its N^1.0252), sits at e = −1/4 *exactly*, a level
+that only the three permutations of (0, N/2, N/2) reach (entropy ≈ ln 2). Its
+neighbours are well populated (≈ 0.87), and the hull is drawn through them.
+The thermodynamic gap, from the continuum mean-field entropy, is
+**0.00113 per site**, 150× smaller (`theory.py` T2). It is still extensive, so
+b = 1 survives for mean-field coexistence, but D10's magnitude was number theory, not
+thermodynamics. D12's statement that "D10's numbers stand" is wrong for leg B's
+magnitude. This is the same family as D12's band-edge lumps: sparse exact levels
+under a hull drawn through dense ones. D13 bins energies (width ½ in total
+energy), which removes it at production sizes.
+
+**Prior-art note (written first).** *Read through search-engine abstracts only:
+arxiv.org and HAL were unreachable from the session that wrote this. Every
+citation below needs a specialist check against the paper itself.*
+- **The wall sum is known in every regime.** In d = 1: the 1/r^α Ising chain
+  orders for 1 < α ≤ 2 (Dyson 1969; Thouless 1969 at α = 2), with domain energy
+  ~ ℓ^{2−α}. This is the standard Kosterlitz (1976) / Cardy (1981) picture;
+  Fröhlich & Spencer (1982) and Cassandro, Ferrari, Merola & Presutti
+  (arXiv:math-ph/0211062) prove it with contours. For the long-range spin glass,
+  Read (arXiv:1709.05270) bounds the wall-energy exponent as
+  θ ≤ max(1 − σ, 0). In d ≥ 1: Affonso, Bissacot, Endo & Handa (*J. Eur. Math.
+  Soc.* 2025, arXiv:2105.06103) state the boundary coupling of a ball as
+  R^{2d−α} for d < α < d+1, R^{d−1} ln R at α = d+1, and R^{d−1} above. So the
+  asymptotic b(α) is a one-line corollary: **N0**.
+- **Strong long range is mean field.** For α < d with Kac normalization, the
+  thermodynamics is that of mean field with the same total coupling (Cannas &
+  Tamarit 1996; review: Campa, Dauxois & Ruffo, *Phys. Rep.* 480 (2009) 57, also
+  arXiv:0907.0323). Non-concave s(e) and ensemble inequivalence there: Barré,
+  Mukamel & Ruffo, *PRL* 87 (2001) 030601. Hence b = 1 and D/N → g_MF for α < 1:
+  **N0**.
+- **The 1-D long-range Potts chain has a first-order transition** for
+  σ < σ_c(q). Uzelac & Glumac (*Fizika B* 6 (1997) 133; arXiv:cond-mat/9807416)
+  and Glumac & Uzelac (arXiv:cond-mat/9807417, q = 3) used the growth of
+  ΔF_L = ln(P_max/P_min) as the diagnostic. Bayong, Diep & Dotsenko,
+  *PRL* 83 (1999) 14 (not read). Reynal & Diep, *PRE* 69 (2004) 026109, report
+  σ_c(3) = 0.72(1), σ_c(5) = 0.88(2), σ_c(7) = 0.94(2), σ_c(9) = 0.965(20), and
+  argue σ_c(q) < 1 for every q. So q = 20 is first order throughout D13's
+  1 < α ≤ 1.75.
+- **The near miss.** Reynal & Diep, *PRE* 72 (2005) 056710
+  (arXiv:cond-mat/0504367), fit the interface free energy of q = 3, σ = 0.5 to
+  **L^0.91(2)** over 256 ≤ L ≤ 65 536, and read the exponent as "an effective
+  interface dimension between 0 and 1 for long-range chains". They used
+  infinite-image periodic boundaries and flag the factor 2 as questionable.
+  That number is the quantity this stone predicts. It sits **far above** the wall
+  bound N^{1−σ} = N^0.5, which caps the slab state (an available state class)
+  at every N. So either it is pre-asymptotic, which is the two-branch
+  account, or their F^s is not D10's defect.
+- **Very recent, unread.** arXiv:2611.25764, "Critical droplets and metastability
+  in long-range chains" (Nov 2026), treats size-dependent droplet surface costs
+  in 1/r^{1+σ} chains. It is the most likely place for the crossover to already
+  be written down. arXiv:2611.41391 (summable couplings, ln ℓ domain energies) is
+  adjacent.
+
+**What the search did not find:** the order-0 defect (equivalently ΔF_L) stated
+as one exponent across the strong / weak / short-range regimes; an account of
+Reynal & Diep's 0.91 that reconciles it with the N^{1−σ} bound; or the crossover
+size N_× = (κc/g)^{1/(α−1)}. **Nearest-miss test:** a source that writes ΔF(N)
+as min(gN, κW(N)), or explains the 0.91 as a crossover, makes the whole stone
+N0. Absent that, the crossover is **N1** (Landau's homogeneous barrier composed
+with the long-range wall energy; every part is old).
+
 ---
 
 ## 6. Working a D-stone
