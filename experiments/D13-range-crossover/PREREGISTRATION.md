@@ -465,7 +465,7 @@ reported". This amendment says how, before the rerun.
   bins instead of 318). The bins are still fixed from the top (B.1), so only
   coarse bins are added. That is 10.7 units of total energy above the ground
   state, inside the bottom rule's floor for A (−0.4887, set at N = 256). With the
-  first pass’s edge the margin would be 0.0147 against 0.0091.
+  first pass's edge the margin would be 0.0147 against 0.0091.
 - If the rerun's widest edge breaks the margin again, the bottom drops by another
   0.010, down to the floor. If the floor is reached, the failure is reported as
   unresolved.
