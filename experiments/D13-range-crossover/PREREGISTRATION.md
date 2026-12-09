@@ -419,7 +419,22 @@ any case.
 - `test_checkpoint.py`, rerun with this build. With uniform bins the output is
   byte-identical to the pre-Amendment-A build, so B–G need no rerun. The
   checkpoint tests (T2–T4) pass, and the checkpoint format now records the split.
-- `run.py --dry` (tiny unregistered sizes): *result below*.
+- `run.py --dry` (tiny unregistered sizes, all seven systems, A with the split at
+  N = 96, 160, 192): every job finished and the analysis and verdict code ran.
+  I1 max |D − ln P-ratio| = 1.3 × 10⁻¹³. The dry numbers are not results.
 
-**Pilots** (unregistered sizes; completion and I4 only, no defect computed):
-*pending, recorded before any A production job runs.*
+**Pilots** (unregistered sizes; completion and I4 only, no defect computed).
+Three walks ran at once on 4 cores, as production will:
+
+| N | seed | bins | wall time | trials | trials / 1/t target | I4 sparse bins |
+|---|---|---|---|---|---|---|
+| 768 | 1 | 477 | 379 s | 2.50 × 10⁹ | 5.2 | 0 |
+| 1536 | 1 | 954 | 4,995 s | 1.55 × 10¹⁰ | 16.3 | 0 |
+| 1536 | 2 | 954 | 4,163 s | 1.27 × 10¹⁰ | 13.4 | 0 |
+
+All three visited every bin and exited 0. The 0.5-wide pilot at N = 768 had 90
+sparse bins; the two-width one has none. The trial overshoot is the registered
+initial phase (§1 settings, as in D12). At N = 1536 it ends at ln f ≈ 6 × 10⁻⁸,
+where the switch to 1/t ends the run at once. That is larger than B–G's 2–10×,
+but it is the registered schedule, so it stays. On ~N³ scaling an N = 2048 seed
+should take ≈ 3 h.
