@@ -74,8 +74,12 @@ wrong for leg B. This is the same failure D12 found at the band edge, sparse
 exact levels under a hull drawn through dense ones, here in the band's
 interior. D13 is immune at production sizes because it bins energies (width ½ in
 total energy, so many levels per bin), and the window rules below keep sparse
-regions out of the window. The correction to D10 is recorded here and in the
-register. Propagating it to D10's pages and `SYNTHESIS.md` is separate work.
+regions out of the window. *(⟳ 2026-12-09: wrong for system A. At α = 0.5 the
+levels on the ordered branch sit ≈ 0.95 apart, so ½-wide bins alternate between a
+level and a gap. See
+[Amendment B](#amendment-b--2026-12-09-before-any-production-defect-was-computed).)*
+The correction to D10 is recorded here and in the register. Propagating it to
+D10's pages and `SYNTHESIS.md` is separate work *(done 2026-12-08)*.
 
 ---
 
@@ -315,3 +319,54 @@ byte for byte.
 
 So a job's output does not depend on how often it was interrupted, and the
 registered run is the same run as before the amendment.
+
+---
+
+## Amendment B — 2026-12-09, before any production defect was computed
+
+**What happened.** System A's three N = 2048 jobs, with ½-wide bins, did not
+leave the initial phase. After 2–8× the planned number of trials, two were at
+ln f = 2⁻⁵ and one at ½, each waiting for a few bins to be visited. Their
+checkpointed ln g shows why. From the bottom of the window up to e ≈ −0.44,
+alternate bins sit hundreds to tens of thousands of nats below their neighbours,
+a comb.
+
+**Why.** At α = 0.5 the energy is almost a function of the colour counts. On
+the ordered branch, moving one spin from the majority colour to a minority one
+changes the total energy by about x_major − x_minor ≈ 0.95. At N = 2048 the
+position-dependent part spreads each such level by less than a bin. With ½-wide
+bins, bins alternate between a level and a gap. A gap bin holds only rare
+configurations, such as minority colours clumped together, and every halving
+stage must visit it. This is the sparse-level failure §0 found in D10, here
+inside D13's own system A. So §0's sentence "D13 is immune at production
+sizes" is wrong for A (marked in §0). Systems C, E and G finished all their
+N = 2048 jobs without stalling. At α ≥ 1.25 the position-dependent energy fills
+the gaps.
+
+**What changed.**
+1. **A's bins are 2.0 wide in total energy at all four sizes**, giving 58, 115,
+   229 and 457 bins. B–G keep ½. Every bin of A now spans at least two levels.
+   The top of A's window follows the registered rule, one bin above e*, which
+   is now e* + 2/N. Everything else in §1 is unchanged.
+2. **A runs from scratch.** No A output existed. The stalled N = 2048 partial
+   runs are discarded; they are kept outside the repository, unanalysed.
+3. **New declared check, I4: sparse bins.** For the seed-averaged ln g of every
+   system and size, let r_b = ln g_b − ½(ln g_{b−1} + ln g_{b+1}). A bin is
+   *sparse* if r_b < −1 nat and both neighbours have r > 0. Smooth curvature of
+   either sign gives an r of one sign over neighbouring bins, and only a local dip
+   gives a negative r flanked by positive ones. On test curves this flags every
+   tooth of a comb, and nothing on smooth curves with second differences up to
+   24 nats or with noise of WL size. A prediction is reported as
+   **artifact-suspect** if any system and size it reads has a sparse bin strictly
+   inside the widest hull edge. P5 and I2 read only the largest size. The
+   predictions are still evaluated exactly as registered, and the flag is
+   reported next to each verdict.
+
+**Effect on the statistic.** Summing Ω over a bin of width w/N shifts N·s by a
+nearly constant ln w, which the hull ignores. It also smooths s over w/N in e,
+which changes D by O(w²/N) nats. So for A, D at width 2.0 is the thermodynamic
+defect, and P4 and I2 keep their meaning. At width ½, D would have been exposed
+to the comb.
+
+**Pilots** (unregistered sizes; completion and I4 only, no defect computed):
+*pending, to be recorded here before any A production job runs.*

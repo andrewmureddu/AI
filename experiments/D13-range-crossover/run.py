@@ -55,7 +55,9 @@ G_MF_Q20 = 0.16787                 # theory.json T1: continuum mean-field barrie
 BETA_T_MF_Q20 = 6.2160             # exact mean-field beta_t, q = 20
 
 SYSTEMS = {  # name: q, alpha, sizes, window (ehi None = e* + one bin)
-    "A": dict(q=20, alpha=0.5, Ns=[256, 512, 1024, 2048], window=(-0.470, None)),
+    # Amendment B: A's bins are 2.0 wide in total energy (others 0.5); at alpha = 0.5
+    # the levels sit ~0.95 apart, so 0.5-wide bins alternate between levels and gaps
+    "A": dict(q=20, alpha=0.5, Ns=[256, 512, 1024, 2048], window=(-0.470, None), de_total=2.0),
     "B": dict(q=20, alpha=1.25, Ns=[128, 256, 512, 1024], window=(-0.477, -0.020)),
     "C": dict(q=20, alpha=1.5, Ns=[128, 256, 512, 1024, 2048], window=(-0.477, -0.020)),
     "E": dict(q=20, alpha=1.75, Ns=[128, 256, 512, 1024, 2048], window=(-0.477, -0.020)),
@@ -78,10 +80,22 @@ CKPT_SECS = 300   # wl.c checkpoint interval (Amendment A); resumes are exact
 
 def window(sd, N):
     lo, hi = sd["window"]
+    de_total = sd.get("de_total", DE_TOTAL)
     if hi is None:
-        hi = -1.0 / (2 * sd["q"]) + DE_TOTAL / N
-    nbin = int(round((hi - lo) * N / DE_TOTAL))
+        hi = -1.0 / (2 * sd["q"]) + de_total / N
+    nbin = int(round((hi - lo) * N / de_total))
     return lo, hi, nbin
+
+
+def sparse_bins(lng):
+    """I4 (Amendment B): bins that dip below both neighbours.  r_b = ln g_b minus
+    the mean of its two neighbours; a bin is sparse if r_b < -1 nat and both
+    neighbours have r > 0.  Smooth curvature of either sign gives r of one sign
+    over neighbouring bins; only a local dip (a level gap) gives r < 0 flanked by
+    r > 0.  Returns indices into lng (end bins are never flagged)."""
+    r = lng[1:-1] - 0.5 * (lng[:-2] + lng[2:])
+    idx = [i for i in range(1, len(r) - 1) if r[i] < -1.0 and r[i - 1] > 0 and r[i + 1] > 0]
+    return np.array([i + 1 for i in idx], dtype=int)
 
 
 def outpath(raw, name, N, seed):
@@ -181,8 +195,12 @@ def intruder(e, lng, N, lo, hi, q, top_contains_estar=False, x2=None):
     # I1: ln P = ln Omega - beta E over the edge (closed interval)
     on = (e >= ea) & (e <= eb)
     lnP = lng[on] - beta * N * e[on]
+    sp_ = sparse_bins(lng)
+    sp_inside = [int(i) for i in sp_ if inside[i]]
     out = dict(D=D, edge=[ea, eb], edge_bins=int(on.sum()), beta=beta,
-               window_ok=bool(ok_lo and ok_hi), I1_lnPratio=float(lnP.max() - lnP.min()))
+               window_ok=bool(ok_lo and ok_hi), I1_lnPratio=float(lnP.max() - lnP.min()),
+               I4_sparse_bins=int(len(sp_)), I4_sparse_inside_edge=len(sp_inside),
+               I4_suspect=bool(sp_inside))
     if x2 is not None:
         ia, ib = int(np.argmin(np.abs(e - ea))), int(np.argmin(np.abs(e - eb)))
         out.update(x2_o=float(x2[ia]), x2_d=float(x2[ib]))
@@ -288,6 +306,17 @@ def verdict(res):
     v["I1_identity_max_abs_diff"] = max(i1) if i1 else None
     v["I2"] = dict(beta=lastA["beta"], beta_t_MF=BETA_T_MF_Q20, rel=lastA["beta"] / BETA_T_MF_Q20 - 1,
                    ok=abs(lastA["beta"] / BETA_T_MF_Q20 - 1) <= 0.02)
+    # I4 (Amendment B): a prediction is artifact-suspect if any (system, size) it
+    # reads has a sparse bin strictly inside the widest hull edge
+    v["I4_suspect_rows"] = {k: [r["N"] for r in res[k]["rows"] if r["I4_suspect"]] for k in res}
+    reads = {"P1": "C", "P2": "E", "P3": "CE", "P4": "A", "P5": "C", "P6": "F", "P7": "B", "P8": "GC", "I2": "A"}
+    last_only = {"P5", "I2"}
+    for p, systems in reads.items():
+        hit = []
+        for k in systems:
+            rows = res[k]["rows"][-1:] if p in last_only else res[k]["rows"]
+            hit += [f"{k}{r['N']}" for r in rows if r["I4_suspect"]]
+        v[p]["artifact_suspect"] = hit
     # F (the control) has no intruder by design; its window rule is not about a bitangent
     v["I3_window_rule"] = {k: [r["window_ok"] for r in res[k]["rows"]] for k in res if k != "F"}
     v["I3_all_ok"] = all(all(x) for x in v["I3_window_rule"].values())
@@ -306,6 +335,7 @@ def summarize(res, v):
         print(k, "PASS" if v[k]["pass"] else ("n/d" if v[k]["pass"] is None else "FAIL"),
               {kk: vv for kk, vv in v[k].items() if kk != "pass"})
     print("I1", v["I1_identity_max_abs_diff"], "I2", v["I2"], "I3", v["I3_all_ok"])
+    print("I4 sparse bins inside the widest edge (system: sizes):", v["I4_suspect_rows"])
 
 
 # ---------------------------------------------------------------------------
@@ -354,6 +384,8 @@ def main():
     summarize(res, v)
     with open(os.path.join(HERE, "verdict.json"), "w") as f:
         json.dump(dict(results=res, verdict=v, settings=dict(lnf_final=LNF_FINAL, de_total=DE_TOTAL,
+                                                              de_total_per_system={k: sd.get("de_total", DE_TOTAL)
+                                                                                   for k, sd in SYSTEMS.items()},
                                                               seeds=SEEDS),
                        runtime_s=round(time.time() - t0)), f, indent=1)
 
