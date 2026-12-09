@@ -462,13 +462,18 @@ reported". This amendment says how, before the rerun.
 **The rerun, fixed now.**
 - Only A at N = 512, seeds 1, 2, 3, with every setting unchanged.
 - The bottom is the coarse-bin edge nearest **−0.480**, which is −0.47910 (323
-  bins instead of 318). The bins are still fixed
-  from the top (B.1), so only coarse bins are added. That is 10 units of total
-  energy above the ground state, inside the bottom rule's floor for A (−0.4887,
-  set at N = 256). With the first pass's edge the margin would be 0.0155 against
-  0.0091.
+  bins instead of 318). The bins are still fixed from the top (B.1), so only
+  coarse bins are added. That is 10.7 units of total energy above the ground
+  state, inside the bottom rule's floor for A (−0.4887, set at N = 256). With the
+  first pass's edge the margin would be 0.0146 against 0.0091.
 - If the rerun's widest edge breaks the margin again, the bottom drops by another
   0.010, down to the floor. If the floor is reached, the failure is reported as
   unresolved.
 - The final verdict reads the rerun. The first-pass N = 512 outputs are kept
   outside the repository with the rest of `raw/`, and both readings are reported.
+
+**Rerun result.** All three seeds finished (≈ 100 s each). The widest edge did not
+move: [−0.46445, −0.02549], now with margin 0.0147 against 0.0091, so the window
+rule holds. D(512) = 86.72 ± 0.36, against 87.62 ± 0.32 in the first pass (1.9
+combined errors apart). b(A) = 0.9848 ± 0.0014, against 0.9833 ± 0.0015. No
+verdict changed. I3 now passes for every system except F (above).
