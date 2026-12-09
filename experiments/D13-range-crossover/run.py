@@ -59,8 +59,9 @@ SYSTEMS = {  # name: q, alpha, sizes, window (ehi None = e* + one bin)
     # (others 0.5 throughout).  At alpha = 0.5 the levels on the ordered side sit
     # 0.6-0.97 apart, so 0.5-wide bins there alternate between levels and gaps; near
     # e* the slope reaches beta = q = 20, so wide bins there trap the walker.
+    # Amendment C: N = 512 broke the bottom margin (I3) and is rerun with a lower bottom.
     "A": dict(q=20, alpha=0.5, Ns=[256, 512, 1024, 2048], window=(-0.470, None),
-              bins=dict(split=-0.20, low=1.0, high=0.5)),
+              bins=dict(split=-0.20, low=1.0, high=0.5), lo_at={512: -0.480}),
     "B": dict(q=20, alpha=1.25, Ns=[128, 256, 512, 1024], window=(-0.477, -0.020)),
     "C": dict(q=20, alpha=1.5, Ns=[128, 256, 512, 1024, 2048], window=(-0.477, -0.020)),
     "E": dict(q=20, alpha=1.75, Ns=[128, 256, 512, 1024, 2048], window=(-0.477, -0.020)),
@@ -88,6 +89,7 @@ def layout(sd, N):
     split is the fine-bin edge nearest the requested split, and the bottom is the
     coarse-bin edge nearest the registered bottom (it moves by < w_low / 2N)."""
     lo, hi = sd["window"]
+    lo = sd.get("lo_at", {}).get(N, lo)  # Amendment C: per-size bottom for a margin rerun
     b = sd.get("bins")
     w_hi = b["high"] if b else DE_TOTAL
     if hi is None:

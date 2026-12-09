@@ -438,3 +438,37 @@ initial phase (§1 settings, as in D12). At N = 1536 it ends at ln f ≈ 6 × 10
 where the switch to 1/t ends the run at once. That is larger than B–G's 2–10×,
 but it is the registered schedule, so it stays. On ~N³ scaling an N = 2048 seed
 should take ≈ 3 h.
+
+## Amendment C — 2026-12-09, after the first full analysis
+
+All 81 production runs finished with no aborts, and `run.py` wrote its first
+verdict. It is kept unchanged as [`verdict_pass1.json`](./verdict_pass1.json).
+I3 failed, and §1 says a run that breaks a margin "is rerun on a wider window and
+reported". This amendment says how, before the rerun.
+
+**What failed.**
+- **A, N = 512.** The widest edge starts at e = −0.46445. The window bottom is
+  −0.46934, so the margin is 0.00488 against the required 0.02 × width = 0.00891.
+  The other A sizes clear it by 0.019–0.025.
+- **F, N = 128.** The edge starts at −0.47114 against a bottom of −0.47700, a
+  margin of 0.00586 against 0.00914. The driver, committed before production
+  (d08e2d9), leaves F out of I3 with the comment "F (the control) has no intruder
+  by design; its window rule is not about a bitangent". §1 has no such exception,
+  so that exclusion was not registered and is disclosed here. F's bottom is
+  already at the bottom rule's floor (2.9 units above the ground state at
+  N = 128: −0.47734). No wider window is allowed, so this failure stands and is
+  reported. P6 is read as registered.
+
+**The rerun, fixed now.**
+- Only A at N = 512, seeds 1, 2, 3, with every setting unchanged.
+- The bottom is the coarse-bin edge nearest **−0.480**, which is −0.47910 (323
+  bins instead of 318). The bins are still fixed
+  from the top (B.1), so only coarse bins are added. That is 10 units of total
+  energy above the ground state, inside the bottom rule's floor for A (−0.4887,
+  set at N = 256). With the first pass's edge the margin would be 0.0155 against
+  0.0091.
+- If the rerun's widest edge breaks the margin again, the bottom drops by another
+  0.010, down to the floor. If the floor is reached, the failure is reported as
+  unresolved.
+- The final verdict reads the rerun. The first-pass N = 512 outputs are kept
+  outside the repository with the rest of `raw/`, and both readings are reported.
