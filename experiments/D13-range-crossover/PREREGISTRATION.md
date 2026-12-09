@@ -266,3 +266,52 @@ reported with the rerun.
 - **Boundary conditions differ from Reynal & Diep's** (Kac + chord distance
   against infinite-image sums). This changes N_× by O(1) factors, not the
   exponents.
+
+---
+
+## Amendment A — 2026-12-09, before any production defect was computed
+
+**What happened.** The first production launch (2026-12-08, 21:59 UTC) was
+stopped by the session's 2-hour limit on a background job. It finished 4 of 81
+jobs: B at N = 1024 (seeds 1–3, 273–537 s each) and C at N = 2048 (seed 1,
+4,586 s). Those four files are kept. **Nothing has been computed from them**:
+no defect, hull, slope or plot. The five jobs still running at the stop wrote
+nothing and start again from the beginning. They were A at N = 2048 (all three
+seeds, two hours each without finishing) and C at N = 2048 (seeds 2 and 3).
+
+**Why.** `run.py` scaled the pilot timings as N², which gave 5.9 CPU-hours. The
+measured cost is close to N³. C at N = 2048 took 4,586 s against 922 s
+predicted, and A at N = 2048 took over 7,200 s against 1,140 s. At N³ the run is
+about 33 CPU-hours, and single N = 2048 jobs take 1–3 hours, longer than one
+background job may run.
+
+**What changed (machinery only).**
+1. `wl.c` gains checkpoint and resume. With `$WL_CKPT` set, it writes its full
+   state every 300 s, atomically: the RNG state, spins, incrementally updated
+   fields and energy (round-off included), the schedule and every per-bin array.
+   If a checkpoint exists at start, it resumes from it. Checkpoints are taken
+   only between iterations and change nothing, so the trajectory is the same
+   with or without them. A checkpoint written for other arguments is refused.
+2. `run.py` passes each job's checkpoint path (`raw/<job>.txt.ckpt`) and orders
+   jobs by N³ instead of N². The run is relaunched in 2-hour background jobs until
+   every job has finished. Each relaunch and resume is logged.
+
+The definition, systems, sizes, windows, seeds, ln f_final, the statistics and
+every registered band and prediction are **unchanged**.
+
+**Checks** ([`test_checkpoint.py`](./test_checkpoint.py) →
+[`test_checkpoint.json`](./test_checkpoint.json)). The test case is system C at
+N = 256 with seed 7, which is not a production seed. Only output files are
+compared, byte for byte, and no defect is computed.
+- With checkpointing off, the new build's output is **identical** to the build
+  that produced the four kept files, so those need no rerun.
+- With checkpointing on and no interruption, the output is **identical**.
+- Killed with SIGKILL 13 times and resumed each time, 6 times in the
+  initial phase and 7 in the 1/t phase, the output is **identical**.
+- A mismatched checkpoint is refused (exit 5).
+
+`validate.py` was rerun with the new build, and `validation.json` was reproduced
+byte for byte.
+
+So a job's output does not depend on how often it was interrupted, and the
+registered run is the same run as before the amendment.

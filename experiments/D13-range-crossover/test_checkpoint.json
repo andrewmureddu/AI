@@ -1,0 +1,37 @@
+{
+ "case": {
+  "system": "C",
+  "N": 256,
+  "seed": 7,
+  "window": [
+   -0.477,
+   -0.02
+  ],
+  "nbin": 234
+ },
+ "reference_seconds": 11.3,
+ "T1_old_build_identical": true,
+ "T2_checkpointing_on_identical": true,
+ "T2_checkpoint_removed_after_success": true,
+ "T3_kills": 13,
+ "T3_resume_points": [
+  "trials=1.835008e+06 lnf=1.000e+00 phase=initial",
+  "trials=4.718592e+06 lnf=5.000e-01 phase=initial",
+  "trials=8.912896e+06 lnf=2.500e-01 phase=initial",
+  "trials=1.546650e+07 lnf=3.125e-02 phase=initial",
+  "trials=2.673869e+07 lnf=1.953e-03 phase=initial",
+  "trials=5.216666e+07 lnf=1.526e-05 phase=initial",
+  "trials=7.497318e+07 lnf=3.121e-06 phase=1/t",
+  "trials=1.014497e+08 lnf=2.307e-06 phase=1/t",
+  "trials=1.292370e+08 lnf=1.811e-06 phase=1/t",
+  "trials=1.567621e+08 lnf=1.493e-06 phase=1/t",
+  "trials=1.795686e+08 lnf=1.303e-06 phase=1/t",
+  "trials=2.015887e+08 lnf=1.161e-06 phase=1/t",
+  "trials=2.259681e+08 lnf=1.036e-06 phase=1/t"
+ ],
+ "T3_resumed_in_initial_phase": 6,
+ "T3_resumed_in_1_over_t_phase": 7,
+ "T3_killed_and_resumed_identical": true,
+ "T4_mismatch_refused": true,
+ "all_pass": true
+}

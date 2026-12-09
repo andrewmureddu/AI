@@ -38,12 +38,29 @@
  * Usage: wl q N alpha elo ehi nbin seed lnf_final out.txt [mask.txt]
  * Output: header, then "b e_centre ln_g visited n_meas e_mean x2_mean".
  * Deterministic given seed (xoshiro256**).
+ *
+ * Checkpointing (added 2026-12-09, D13 Amendment A).  If $WL_CKPT names a
+ * file, the full state is written there every $WL_CKPT_SECS seconds (default
+ * 300), atomically (write to .tmp, fsync, rename).  The state is the RNG, the
+ * spins, the incrementally updated fields h and energy E (with their round-off),
+ * the schedule (ln f, phase, trial and loop counters, accepted moves) and every
+ * per-bin array.  If the file exists at start the run resumes from it, so an
+ * interrupted-and-resumed run gives output byte-identical to an uninterrupted
+ * one.  Checkpoints are taken only at loop-iteration boundaries and read the
+ * state without changing it or drawing random numbers, so a run with
+ * checkpointing follows the same trajectory as one without.  The clock is read
+ * every 2^$WL_CKPT_TICK trials (default 24; the test uses a smaller value to
+ * catch the short initial phase).  A checkpoint whose
+ * parameters differ from the command line is refused (exit 5).  The checkpoint
+ * is deleted once the output is written.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <math.h>
 #include <string.h>
+#include <time.h>
+#include <unistd.h>
 
 static uint64_t s[4];
 static inline uint64_t rotl(const uint64_t x, int k) { return (x << k) | (x >> (64 - k)); }
@@ -89,6 +106,38 @@ static inline void apply(int k, int a, int b) {
     S2 += 2 * (cnt[b] - cnt[a]) + 2;
     cnt[a]--; cnt[b]++;
     sp[k] = (unsigned char)b;
+}
+
+/* ---- checkpoint I/O ---------------------------------------------------- */
+static const char CK_MAGIC[8] = {'W', 'L', 'C', 'K', '0', '0', '0', '1'};
+struct ckhdr { char magic[8]; int q, N, nbin, nexp; double alpha, elo, ehi, lnf_final; uint64_t seed; };
+struct ckstate {
+    double *E, *lnf; long *acc, *it; int *one_over_t; long double *trials;
+    double *g, *msum_e, *msum_x2; long *H, *mcount; unsigned char *vis; int nbin;
+};
+static int io(FILE *f, int w, void *p, size_t n) { return (w ? fwrite(p, 1, n, f) : fread(p, 1, n, f)) == n; }
+static int ck_body(FILE *f, int w, struct ckstate *x) {
+    int ok = 1; size_t nb = (size_t)x->nbin;
+    ok = ok && io(f, w, s, sizeof s);
+    ok = ok && io(f, w, sp, (size_t)N);
+    ok = ok && io(f, w, h, sizeof(double) * (size_t)q * N);
+    ok = ok && io(f, w, x->E, sizeof *x->E) && io(f, w, x->lnf, sizeof *x->lnf);
+    ok = ok && io(f, w, x->acc, sizeof *x->acc) && io(f, w, x->it, sizeof *x->it);
+    ok = ok && io(f, w, x->one_over_t, sizeof *x->one_over_t) && io(f, w, x->trials, sizeof *x->trials);
+    ok = ok && io(f, w, x->g, sizeof(double) * nb) && io(f, w, x->H, sizeof(long) * nb);
+    ok = ok && io(f, w, x->vis, nb) && io(f, w, x->msum_e, sizeof(double) * nb);
+    ok = ok && io(f, w, x->msum_x2, sizeof(double) * nb) && io(f, w, x->mcount, sizeof(long) * nb);
+    return ok;
+}
+static void ck_save(const char *path, struct ckhdr *hd, struct ckstate *x) {
+    char tmp[4096];
+    snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    FILE *f = fopen(tmp, "wb");
+    int ok = f != NULL;
+    ok = ok && io(f, 1, hd, sizeof *hd) && ck_body(f, 1, x);
+    if (f) { ok = ok && fflush(f) == 0 && fsync(fileno(f)) == 0; ok = (fclose(f) == 0) && ok; }
+    if (!ok || rename(tmp, path) != 0)       /* a failed checkpoint costs progress, not correctness */
+        fprintf(stderr, "warning: checkpoint write failed (%s)\n", path);
 }
 
 int main(int argc, char **argv) {
@@ -159,6 +208,37 @@ int main(int argc, char **argv) {
     long double maxtrials = getenv("WL_MAXTRIALS") ? strtold(getenv("WL_MAXTRIALS"), 0) : 4e11L;
     long it = 0, acc = 0;
     const double invN2 = 1.0 / ((double)N * N);
+
+    /* checkpoint: resume if one exists (it overwrites everything set above) */
+    const char *ckpath = getenv("WL_CKPT");
+    long ck_secs = getenv("WL_CKPT_SECS") ? atol(getenv("WL_CKPT_SECS")) : 300;
+    int ck_log2 = getenv("WL_CKPT_TICK") ? atoi(getenv("WL_CKPT_TICK")) : 24;
+    if (ck_log2 < 1 || ck_log2 > 40) ck_log2 = 24;
+    const unsigned long ck_mask = (1UL << ck_log2) - 1;
+    struct ckhdr hd;
+    memset(&hd, 0, sizeof hd);
+    memcpy(hd.magic, CK_MAGIC, 8);
+    hd.q = q; hd.N = N; hd.nbin = nbin; hd.nexp = nexp;
+    hd.alpha = alpha; hd.elo = elo; hd.ehi = ehi; hd.lnf_final = lnf_final; hd.seed = seed;
+    struct ckstate cs = {&E, &lnf, &acc, &it, &one_over_t, &trials, g, msum_e, msum_x2, H, mcount, vis, nbin};
+    if (ckpath) {
+        FILE *f = fopen(ckpath, "rb");
+        if (f) {
+            struct ckhdr hr;
+            if (!io(f, 0, &hr, sizeof hr) || memcmp(&hr, &hd, sizeof hd) != 0) {
+                fprintf(stderr, "checkpoint %s does not match these arguments\n", ckpath); return 5;
+            }
+            if (!ck_body(f, 0, &cs) || fgetc(f) != EOF) { fprintf(stderr, "checkpoint %s is truncated or too long\n", ckpath); return 5; }
+            fclose(f);
+            memset(cnt, 0, sizeof(long) * q);
+            for (int i = 0; i < N; i++) cnt[sp[i]]++;
+            S2 = 0; for (int c = 0; c < q; c++) S2 += cnt[c] * cnt[c];
+            fprintf(stderr, "resumed from %s at trials=%.6Le lnf=%.3e phase=%s\n", ckpath, trials, lnf,
+                    one_over_t ? "1/t" : "initial");
+        }
+    }
+    time_t ck_last = time(NULL);
+    unsigned long ck_tick = 0;
     for (;;) {
         int k = randint(N), a = sp[k], b = randint(q - 1); if (b >= a) b++;
         double E2 = E + h[(size_t)a * N + k] - h[(size_t)b * N + k];
@@ -208,6 +288,11 @@ int main(int argc, char **argv) {
                 if (lnf < (double)nexp / (double)trials) { one_over_t = 1; lnf = (double)nexp / (double)trials; }
             }
         }
+        /* end of an iteration: the only place a checkpoint is taken */
+        if (ckpath && (++ck_tick & ck_mask) == 0 && time(NULL) - ck_last >= ck_secs) {
+            ck_save(ckpath, &hd, &cs);
+            ck_last = time(NULL);
+        }
     }
     FILE *fo = fopen(out, "w");
     fprintf(fo, "# q=%d N=%d alpha=%.6g elo=%.8g ehi=%.8g nbin=%d seed=%llu lnf_final=%g trials=%.6Le accepted=%ld\n",
@@ -216,6 +301,7 @@ int main(int argc, char **argv) {
         fprintf(fo, "%d %.10f %.10f %d %ld %.10f %.10f\n", j, elo + (j + 0.5) * de,
                 vis[j] ? g[j] : NAN, vis[j], mcount[j],
                 mcount[j] ? msum_e[j] / mcount[j] : NAN, mcount[j] ? msum_x2[j] / mcount[j] : NAN);
-    fclose(fo);
+    if (fclose(fo) != 0) { fprintf(stderr, "could not write %s\n", out); return 6; }
+    if (ckpath) remove(ckpath);
     return 0;
 }

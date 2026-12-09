@@ -59,9 +59,14 @@ SYSTEMS = {  # name: q, alpha, sizes, window (ehi None = e* + one bin)
     "F": dict(q=20, alpha=3.0, Ns=[128, 256, 512, 1024], window=(-0.477, -0.020)),
     "G": dict(q=3, alpha=1.5, Ns=[128, 256, 512, 1024, 2048], window=(-0.420, -0.120)),
 }
-# pilot seconds at N = 192 (A: N = 320), only used to order the jobs
+# pilot seconds at N = 192 (A: N = 320), only used to order the jobs.  The first
+# launch measured cost ~ N^3, not N^2 (C at N = 2048: 4586 s against 922 s
+# predicted; A at N = 2048 > 7200 s), so the estimate scales as N^COST_POWER
+# (Amendment A).
 PILOT_COST = {"A": (320, 27.8), "B": (192, 39.0), "C": (192, 8.1), "E": (192, 7.2),
               "F": (192, 20.9), "G": (192, 6.4)}
+COST_POWER = 3
+CKPT_SECS = 300   # wl.c checkpoint interval (Amendment A); resumes are exact
 
 
 # ---------------------------------------------------------------------------
@@ -86,7 +91,7 @@ def jobs(systems, raw):
         n0, t0 = PILOT_COST.get(name, (192, 10.0))
         for N in sd["Ns"]:
             for seed in SEEDS:
-                out.append((t0 * (N / n0) ** 2, name, sd, N, seed))
+                out.append((t0 * (N / n0) ** COST_POWER, name, sd, N, seed))
     out.sort(key=lambda j: -j[0])            # largest first
     return [j for j in out if not os.path.exists(outpath(raw, j[1], j[3], j[4]))]
 
@@ -97,8 +102,12 @@ def run_job(j, raw):
     p = outpath(raw, name, N, seed)
     t0 = time.time()
     tmp = p + ".tmp"
+    ck = p + ".ckpt"
+    if os.path.exists(ck):
+        print(f"  resume {name} N={N} seed={seed} from checkpoint", flush=True)
+    env = dict(os.environ, WL_CKPT=ck, WL_CKPT_SECS=str(CKPT_SECS))
     r = subprocess.run([WL, str(sd["q"]), str(N), str(sd["alpha"]), repr(lo), repr(hi), str(nbin),
-                        str(seed), str(LNF_FINAL), tmp], capture_output=True, text=True)
+                        str(seed), str(LNF_FINAL), tmp], capture_output=True, text=True, env=env)
     dt = time.time() - t0
     if r.returncode != 0:
         with open(p + ".abort", "w") as f:
@@ -106,7 +115,7 @@ def run_job(j, raw):
         print(f"  ABORT {name} N={N} seed={seed} (exit {r.returncode}): {r.stderr.strip()[:300]}", flush=True)
         return p, dt
     os.replace(tmp, p)
-    print(f"  done {name} N={N} seed={seed} in {dt:.0f}s", flush=True)
+    print(f"  done {name} N={N} seed={seed} in {dt:.0f}s (this segment)", flush=True)
     return p, dt
 
 
