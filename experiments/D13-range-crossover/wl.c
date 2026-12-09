@@ -39,6 +39,11 @@
  * Output: header, then "b e_centre ln_g visited n_meas e_mean x2_mean".
  * Deterministic given seed (xoshiro256**).
  *
+ * Two bin widths (added 2026-12-09, D13 Amendment B).  If $WL_SPLIT is
+ * "esplit nlow", bins 0..nlow-1 split [elo, esplit) evenly and bins
+ * nlow..nbin-1 split [esplit, ehi) evenly.  Unset, the bins are uniform and the
+ * arithmetic is exactly as before (output byte-identical).
+ *
  * Checkpointing (added 2026-12-09, D13 Amendment A).  If $WL_CKPT names a
  * file, the full state is written there every $WL_CKPT_SECS seconds (default
  * 300), atomically (write to .tmp, fsync, rename).  The state is the RNG, the
@@ -109,8 +114,25 @@ static inline void apply(int k, int a, int b) {
 }
 
 /* ---- checkpoint I/O ---------------------------------------------------- */
-static const char CK_MAGIC[8] = {'W', 'L', 'C', 'K', '0', '0', '0', '1'};
-struct ckhdr { char magic[8]; int q, N, nbin, nexp; double alpha, elo, ehi, lnf_final; uint64_t seed; };
+static const char CK_MAGIC[8] = {'W', 'L', 'C', 'K', '0', '0', '0', '2'};
+struct ckhdr { char magic[8]; int q, N, nbin, nexp; double alpha, elo, ehi, lnf_final; uint64_t seed;
+               double esplit; int nlow, pad; };
+
+/* ---- binning ------------------------------------------------------------ */
+static double B_elo, B_de, B_esplit, B_de1, B_de2;
+static int B_nbin, B_nlow, B_split;
+static inline int binof(double E) {
+    int b;
+    if (!B_split) { b = (int)((E / N - B_elo) / B_de); if (b >= B_nbin) b = B_nbin - 1; return b; }
+    double e = E / N;
+    if (e < B_esplit) { b = (int)((e - B_elo) / B_de1); if (b >= B_nlow) b = B_nlow - 1; }
+    else { b = B_nlow + (int)((e - B_esplit) / B_de2); if (b >= B_nbin) b = B_nbin - 1; }
+    return b;
+}
+static inline double centre(int j) {
+    if (!B_split) return B_elo + (j + 0.5) * B_de;
+    return j < B_nlow ? B_elo + (j + 0.5) * B_de1 : B_esplit + (j - B_nlow + 0.5) * B_de2;
+}
 struct ckstate {
     double *E, *lnf; long *acc, *it; int *one_over_t; long double *trials;
     double *g, *msum_e, *msum_x2; long *H, *mcount; unsigned char *vis; int nbin;
@@ -170,6 +192,12 @@ int main(int argc, char **argv) {
     double E = rebuild();
 
     const double de = (ehi - elo) / nbin;
+    B_elo = elo; B_de = de; B_nbin = nbin; B_split = 0;
+    if (getenv("WL_SPLIT")) {
+        if (sscanf(getenv("WL_SPLIT"), "%lf %d", &B_esplit, &B_nlow) != 2 || !(B_esplit > elo && B_esplit < ehi)
+            || B_nlow < 1 || B_nlow >= nbin) { fprintf(stderr, "bad WL_SPLIT\n"); return 1; }
+        B_split = 1; B_de1 = (B_esplit - elo) / B_nlow; B_de2 = (ehi - B_esplit) / (nbin - B_nlow);
+    }
     const double Elo = elo * N, Ehi = ehi * N;
 
     /* expected bins */
@@ -220,6 +248,7 @@ int main(int argc, char **argv) {
     memcpy(hd.magic, CK_MAGIC, 8);
     hd.q = q; hd.N = N; hd.nbin = nbin; hd.nexp = nexp;
     hd.alpha = alpha; hd.elo = elo; hd.ehi = ehi; hd.lnf_final = lnf_final; hd.seed = seed;
+    if (B_split) { hd.esplit = B_esplit; hd.nlow = B_nlow; }
     struct ckstate cs = {&E, &lnf, &acc, &it, &one_over_t, &trials, g, msum_e, msum_x2, H, mcount, vis, nbin};
     if (ckpath) {
         FILE *f = fopen(ckpath, "rb");
@@ -242,9 +271,9 @@ int main(int argc, char **argv) {
     for (;;) {
         int k = randint(N), a = sp[k], b = randint(q - 1); if (b >= a) b++;
         double E2 = E + h[(size_t)a * N + k] - h[(size_t)b * N + k];
-        int bo = (int)((E / N - elo) / de); if (bo >= nbin) bo = nbin - 1;
+        int bo = binof(E);
         if (E2 >= Elo && E2 < Ehi) {
-            int bn = (int)((E2 / N - elo) / de); if (bn >= nbin) bn = nbin - 1;
+            int bn = binof(E2);
             double dg = g[bo] - g[bn];
             if (dg >= 0 || unif() < exp(dg)) {
                 apply(k, a, b); E = E2; bo = bn;
@@ -254,7 +283,7 @@ int main(int argc, char **argv) {
                     /* a state sitting on a window edge can round to either side;
                        keep the incremental value then (the state is unchanged) */
                     if (Er >= Elo && Er < Ehi) E = Er;
-                    bo = (int)((E / N - elo) / de); if (bo >= nbin) bo = nbin - 1;
+                    bo = binof(E);
                 }
             }
         }
@@ -277,7 +306,7 @@ int main(int argc, char **argv) {
                         nv, nexp, nvis);
                 fprintf(stderr, "never visited (bin: e_centre):");
                 for (int j = 0, shown = 0; j < nbin && shown < 40; j++)
-                    if (expect[j] && !vis[j]) { fprintf(stderr, " %d:%.5f", j, elo + (j + 0.5) * de); shown++; }
+                    if (expect[j] && !vis[j]) { fprintf(stderr, " %d:%.5f", j, centre(j)); shown++; }
                 fprintf(stderr, "\n");
                 return 3;
             }
@@ -297,8 +326,9 @@ int main(int argc, char **argv) {
     FILE *fo = fopen(out, "w");
     fprintf(fo, "# q=%d N=%d alpha=%.6g elo=%.8g ehi=%.8g nbin=%d seed=%llu lnf_final=%g trials=%.6Le accepted=%ld\n",
             q, N, alpha, elo, ehi, nbin, (unsigned long long)seed, lnf_final, trials, acc);
+    if (B_split) fprintf(fo, "# split esplit=%.10g nlow=%d de_low=%.10g de_high=%.10g\n", B_esplit, B_nlow, B_de1, B_de2);
     for (int j = 0; j < nbin; j++)
-        fprintf(fo, "%d %.10f %.10f %d %ld %.10f %.10f\n", j, elo + (j + 0.5) * de,
+        fprintf(fo, "%d %.10f %.10f %d %ld %.10f %.10f\n", j, centre(j),
                 vis[j] ? g[j] : NAN, vis[j], mcount[j],
                 mcount[j] ? msum_e[j] / mcount[j] : NAN, mcount[j] ? msum_x2[j] / mcount[j] : NAN);
     if (fclose(fo) != 0) { fprintf(stderr, "could not write %s\n", out); return 6; }

@@ -1,0 +1,31 @@
+{
+ "q4_N10_a0.5_w-0.5001:0.0001_split20": {
+  "bins": 30,
+  "populated": 21,
+  "bins_match": true,
+  "max_abs_err": 0.014206941203030787,
+  "rms_err": 0.004737462148710887
+ },
+ "q3_N12_a1.5_w-0.5001:0.0001_split24": {
+  "bins": 36,
+  "populated": 26,
+  "bins_match": true,
+  "max_abs_err": 0.008294914029676193,
+  "rms_err": 0.0028000969820124707
+ },
+ "q20_N5_a0.5_w-0.5001:0.0001_split10": {
+  "bins": 15,
+  "populated": 11,
+  "bins_match": true,
+  "max_abs_err": 0.005600962390911235,
+  "rms_err": 0.003430166993488014
+ },
+ "q3_N13_a0.5_w-0.4:-0.1_split12": {
+  "bins": 30,
+  "populated": 25,
+  "bins_match": true,
+  "max_abs_err": 0.00966568715447913,
+  "rms_err": 0.0038943324667763063
+ },
+ "all_pass": true
+}

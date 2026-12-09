@@ -344,8 +344,9 @@ N = 2048 jobs without stalling. At α ≥ 1.25 the position-dependent energy fil
 the gaps.
 
 **What changed.**
-1. **A's bins are 2.0 wide in total energy at all four sizes**, giving 58, 115,
-   229 and 457 bins. B–G keep ½. Every bin of A now spans at least two levels.
+1. ~~**A's bins are 2.0 wide in total energy at all four sizes**, giving 58, 115,
+   229 and 457 bins.~~ *(Superseded by B.1 below before any A job ran: uniform
+   2.0-wide bins trap the walker near e\*.)* B–G keep ½. Every bin of A now spans at least two levels.
    The top of A's window follows the registered rule, one bin above e*, which
    is now e* + 2/N. Everything else in §1 is unchanged.
 2. **A runs from scratch.** No A output existed. The stalled N = 2048 partial
@@ -368,5 +369,57 @@ which changes D by O(w²/N) nats. So for A, D at width 2.0 is the thermodynamic
 defect, and P4 and I2 keep their meaning. At width ½, D would have been exposed
 to the comb.
 
+**Pilots:** see B.1.
+
+### B.1 — revision, 2026-12-09, before any A production job ran
+
+**Uniform 2.0-wide bins fail at the top of the window.** A pilot at N = 768
+(unregistered) sat in the two highest bins for 4.4 × 10⁹ trials at ln f = 1.
+Within a bin, WL leaves the walker distributed as Ω(E), so crossing a bin
+downward costs about e^(β·w), where β = ds/de and w is the bin width in total
+energy. Over most of A's window the mean-field β is 5.5–6.6, but within ≈ 0.03 of
+e\* it climbs to q = 20 (`theory.py`'s continuum: 8.5 at −0.05, 15.8 at
+−0.0255). With w = 2.0 that is 30–40 nats per bin, which the walker cannot cross.
+No uniform width serves A: the ordered side needs bins wider than the level
+spacing, and the top needs β·w ≲ 10.
+
+**The comb's extent.** The 0.5-wide pilot at N = 768 (unregistered, converged in
+1,307 s) has 90 sparse bins (I4) between e = −0.466 and −0.303. Its |r| exceeds
+1 nat everywhere below −0.25, reaching 21 nats at the bottom and 2 nats over
+[−0.35, −0.25). Above −0.25 the max |r| is 0.41.
+
+**What replaces item 1.** A uses **two bin widths in one walk**:
+- 1.0 in total energy below e_split = −0.20. The level spacing there is 0.6–0.97,
+  below one bin, so no bin can be empty, and β·w = 5.5–6.6 nats.
+- 0.5, the registered width, from e_split up to the registered top, one fine bin
+  above e\*.
+
+The bins are fixed from the top. The split is the fine-bin edge nearest −0.20,
+and the bottom is the coarse-bin edge nearest −0.470, which moves it by at most
+0.0007 (at N = 512; the bound is half a coarse bin). That gives 160, 318, 636 and 1,271 bins at N = 256 … 2048. `wl.c` takes
+the split as `$WL_SPLIT` ("esplit nlow"). Unset, its arithmetic is unchanged.
+The analysis uses ln g per unit energy, ln g_b − ln w_b, which for uniform bins is
+one constant that D, I1 and I4 ignore. I4 compares each bin with its neighbours'
+straight-line value at e_b, which is their mean for uniform bins.
+
+**What remains of the comb.** With w ≥ the level spacing every bin holds a level.
+But a bin's Ω is dominated by its highest level, so on the ordered side ln g can
+carry a sawtooth of amplitude up to β·Δ ≈ 6 nats, where Δ is the level spacing.
+It lies below ≈ −0.25, far from the intruder's maximum (mean field: e ≈ −0.13).
+It can move ŝ at that maximum, through the hull's left end, by at most about half
+its amplitude: ≈ 3 nats against an expected D of ≈ 43 at N = 256 and ≈ 344 at
+N = 2048. That shifts b by ≲ 0.03 and P4's magnitude by ≲ 1%. I4 reports it in
+any case.
+
+**Checks.**
+- [`validate_split.py`](./validate_split.py) → `validation_split.json`. Two-width
+  bins against exact enumeration, with the low part summed from enum's fine bins,
+  on four rings including α = 0.5 and the full band: all bins match, with
+  max |Δ ln Ω| ≤ 0.014.
+- `test_checkpoint.py`, rerun with this build. With uniform bins the output is
+  byte-identical to the pre-Amendment-A build, so B–G need no rerun. The
+  checkpoint tests (T2–T4) pass, and the checkpoint format now records the split.
+- `run.py --dry` (tiny unregistered sizes): *result below*.
+
 **Pilots** (unregistered sizes; completion and I4 only, no defect computed):
-*pending, to be recorded here before any A production job runs.*
+*pending, recorded before any A production job runs.*

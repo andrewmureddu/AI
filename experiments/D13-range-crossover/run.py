@@ -55,9 +55,12 @@ G_MF_Q20 = 0.16787                 # theory.json T1: continuum mean-field barrie
 BETA_T_MF_Q20 = 6.2160             # exact mean-field beta_t, q = 20
 
 SYSTEMS = {  # name: q, alpha, sizes, window (ehi None = e* + one bin)
-    # Amendment B: A's bins are 2.0 wide in total energy (others 0.5); at alpha = 0.5
-    # the levels sit ~0.95 apart, so 0.5-wide bins alternate between levels and gaps
-    "A": dict(q=20, alpha=0.5, Ns=[256, 512, 1024, 2048], window=(-0.470, None), de_total=2.0),
+    # Amendment B: A's bins are 1.0 wide in total energy below e = -0.20 and 0.5 above
+    # (others 0.5 throughout).  At alpha = 0.5 the levels on the ordered side sit
+    # 0.6-0.97 apart, so 0.5-wide bins there alternate between levels and gaps; near
+    # e* the slope reaches beta = q = 20, so wide bins there trap the walker.
+    "A": dict(q=20, alpha=0.5, Ns=[256, 512, 1024, 2048], window=(-0.470, None),
+              bins=dict(split=-0.20, low=1.0, high=0.5)),
     "B": dict(q=20, alpha=1.25, Ns=[128, 256, 512, 1024], window=(-0.477, -0.020)),
     "C": dict(q=20, alpha=1.5, Ns=[128, 256, 512, 1024, 2048], window=(-0.477, -0.020)),
     "E": dict(q=20, alpha=1.75, Ns=[128, 256, 512, 1024, 2048], window=(-0.477, -0.020)),
@@ -78,22 +81,46 @@ CKPT_SECS = 300   # wl.c checkpoint interval (Amendment A); resumes are exact
 # jobs
 # ---------------------------------------------------------------------------
 
-def window(sd, N):
+def layout(sd, N):
+    """Bin layout: window, bin count, per-bin width in total energy, and the split
+    (esplit, nlow) for two-width systems (Amendment B), else None.  For a split
+    system the bins are fixed from the top: the top is one fine bin above e*, the
+    split is the fine-bin edge nearest the requested split, and the bottom is the
+    coarse-bin edge nearest the registered bottom (it moves by < w_low / 2N)."""
     lo, hi = sd["window"]
-    de_total = sd.get("de_total", DE_TOTAL)
+    b = sd.get("bins")
+    w_hi = b["high"] if b else DE_TOTAL
     if hi is None:
-        hi = -1.0 / (2 * sd["q"]) + de_total / N
-    nbin = int(round((hi - lo) * N / de_total))
-    return lo, hi, nbin
+        hi = -1.0 / (2 * sd["q"]) + w_hi / N
+    if not b:
+        nbin = int(round((hi - lo) * N / DE_TOTAL))
+        return dict(lo=lo, hi=hi, nbin=nbin, widths=np.full(nbin, DE_TOTAL), split=None)
+    n_high = int(round((hi - b["split"]) * N / w_hi))
+    esplit = hi - n_high * w_hi / N
+    n_low = int(round((esplit - lo) * N / b["low"]))
+    lo = esplit - n_low * b["low"] / N
+    widths = np.array([b["low"]] * n_low + [w_hi] * n_high)
+    return dict(lo=lo, hi=hi, nbin=n_low + n_high, widths=widths, split=(esplit, n_low))
 
 
-def sparse_bins(lng):
+def window(sd, N):
+    L = layout(sd, N)
+    return L["lo"], L["hi"], L["nbin"]
+
+
+def sparse_bins(lng, e=None):
     """I4 (Amendment B): bins that dip below both neighbours.  r_b = ln g_b minus
-    the mean of its two neighbours; a bin is sparse if r_b < -1 nat and both
-    neighbours have r > 0.  Smooth curvature of either sign gives r of one sign
-    over neighbouring bins; only a local dip (a level gap) gives r < 0 flanked by
-    r > 0.  Returns indices into lng (end bins are never flagged)."""
-    r = lng[1:-1] - 0.5 * (lng[:-2] + lng[2:])
+    its neighbours' straight-line value at e_b (their mean, for uniform bins); a
+    bin is sparse if r_b < -1 nat and both neighbours have r > 0.  Smooth
+    curvature of either sign gives r of one sign over neighbouring bins; only a
+    local dip (a level gap) gives r < 0 flanked by r > 0.  lng must be per unit
+    energy (width-normalized) when bins differ in width.  Returns indices into
+    lng (end bins are never flagged)."""
+    if e is None:
+        r = lng[1:-1] - 0.5 * (lng[:-2] + lng[2:])
+    else:
+        t = (e[1:-1] - e[:-2]) / (e[2:] - e[:-2])
+        r = lng[1:-1] - ((1 - t) * lng[:-2] + t * lng[2:])
     idx = [i for i in range(1, len(r) - 1) if r[i] < -1.0 and r[i - 1] > 0 and r[i + 1] > 0]
     return np.array([i + 1 for i in idx], dtype=int)
 
@@ -115,7 +142,8 @@ def jobs(systems, raw):
 
 def run_job(j, raw):
     _, name, sd, N, seed = j
-    lo, hi, nbin = window(sd, N)
+    L = layout(sd, N)
+    lo, hi, nbin = L["lo"], L["hi"], L["nbin"]
     p = outpath(raw, name, N, seed)
     t0 = time.time()
     tmp = p + ".tmp"
@@ -123,6 +151,8 @@ def run_job(j, raw):
     if os.path.exists(ck):
         print(f"  resume {name} N={N} seed={seed} from checkpoint", flush=True)
     env = dict(os.environ, WL_CKPT=ck, WL_CKPT_SECS=str(CKPT_SECS))
+    if L["split"]:
+        env["WL_SPLIT"] = f"{L['split'][0]!r} {L['split'][1]}"
     r = subprocess.run([WL, str(sd["q"]), str(N), str(sd["alpha"]), repr(lo), repr(hi), str(nbin),
                         str(seed), str(LNF_FINAL), tmp], capture_output=True, text=True, env=env)
     dt = time.time() - t0
@@ -195,7 +225,7 @@ def intruder(e, lng, N, lo, hi, q, top_contains_estar=False, x2=None):
     # I1: ln P = ln Omega - beta E over the edge (closed interval)
     on = (e >= ea) & (e <= eb)
     lnP = lng[on] - beta * N * e[on]
-    sp_ = sparse_bins(lng)
+    sp_ = sparse_bins(lng, e)
     sp_inside = [int(i) for i in sp_ if inside[i]]
     out = dict(D=D, edge=[ea, eb], edge_bins=int(on.sum()), beta=beta,
                window_ok=bool(ok_lo and ok_hi), I1_lnPratio=float(lnP.max() - lnP.min()),
@@ -216,11 +246,15 @@ def analyze_system(raw, name, sd):
     q = sd["q"]
     rows, per_seed = [], {s: [] for s in SEEDS}
     for N in sd["Ns"]:
-        lo, hi, nbin = window(sd, N)
+        L = layout(sd, N)
+        lo, hi, nbin = L["lo"], L["hi"], L["nbin"]
         arrs = [load(raw, name, N, s) for s in SEEDS]
         vis = np.logical_and.reduce([a[:, 3] > 0 for a in arrs])
         e = arrs[0][vis, 1]
-        G = np.array([a[vis, 2] - a[vis, 2].mean() for a in arrs])
+        # ln g per unit energy (Amendment B): subtract ln(bin width).  For uniform
+        # bins this is one constant, which D, I1 and I4 ignore.
+        lnw = np.log(L["widths"][vis])
+        G = np.array([a[vis, 2] - lnw - (a[vis, 2] - lnw).mean() for a in arrs])
         x2 = np.nanmean(np.array([a[vis, 6] for a in arrs]), axis=0)
         kw = dict(top_contains_estar=(sd["window"][1] is None))
         r = intruder(e, G.mean(axis=0), N, lo, hi, q, x2=x2, **kw)
@@ -384,8 +418,8 @@ def main():
     summarize(res, v)
     with open(os.path.join(HERE, "verdict.json"), "w") as f:
         json.dump(dict(results=res, verdict=v, settings=dict(lnf_final=LNF_FINAL, de_total=DE_TOTAL,
-                                                              de_total_per_system={k: sd.get("de_total", DE_TOTAL)
-                                                                                   for k, sd in SYSTEMS.items()},
+                                                              bins_per_system={k: sd.get("bins", DE_TOTAL)
+                                                                               for k, sd in SYSTEMS.items()},
                                                               seeds=SEEDS),
                        runtime_s=round(time.time() - t0)), f, indent=1)
 
