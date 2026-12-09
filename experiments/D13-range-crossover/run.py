@@ -26,6 +26,9 @@ Run: python3 run.py            (compiles wl.c, runs missing jobs on all cores,
      python3 run.py --analyze   (analysis only, from raw/)
      python3 run.py --dry       (code check of this driver on tiny, unregistered
                                  sizes, in a scratch directory; not results)
+     python3 run.py --skip A    (scheduling only: run every missing job except
+                                 those of the named systems, comma-separated,
+                                 and stop without analysing anything)
 """
 
 import json
@@ -334,6 +337,11 @@ def main():
     t0 = time.time()
     if "--dry" in sys.argv:
         dry()
+        return
+    if "--skip" in sys.argv:
+        skip = set(sys.argv[sys.argv.index("--skip") + 1].split(","))
+        run_all({k: v for k, v in SYSTEMS.items() if k not in skip}, RAW)
+        print(f"skipped {sorted(skip)}; nothing analysed", flush=True)
         return
     if "--analyze" not in sys.argv:
         run_all(SYSTEMS, RAW)
