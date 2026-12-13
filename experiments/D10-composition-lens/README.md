@@ -32,6 +32,9 @@ opens the possibility of non-additivity; a first-order transition realizes it.**
 > What stands: the q=2 control and its zero, the 1-D chain, the killed hypothesis
 > and the surviving "first-order realizes it", and the qualitative claim that
 > Φ\* is the hull and not s. Details are in §2.
+> *⟳ 2026-12-13: [D13](../D13-range-crossover/) measured a mean-field order-0
+> magnitude with binned energies, at q = 20 and α = 0.5 (mean field for α < d):
+> D/N = 0.16875 at N = 2048 against the continuum 0.16787 (+0.5%), b = 0.985.*
 
 Run: `python3 run.py` (~45 s, pure numpy). Numbers: [`verdict.json`](./verdict.json).
 
@@ -268,7 +271,9 @@ that it passes.
   defect is established for the extreme case; where the crossover sits in σ is
   untouched. *(⟳ 2026-12-08: the exponent 1 is established by the continuum
   calculation, not by this run's sizes. See the correction in §2. The 1/r^α family
-  is [D13](../D13-range-crossover/).)*
+  is [D13](../D13-range-crossover/). ⟳ 2026-12-13: it ran, and the exponent falls
+  with range (0.985 / 0.869 / 0.682 / 0.495 at α = 0.5 / 1.25 / 1.5 / 1.75), but
+  its registered core prediction, b = 2 − α at α = 1.5, failed.)*
 - **The forceful short-range control is missing.** The 1-D chain's entropy is
   log-binomial and therefore *exactly* concave, so its zero is close to an
   identity — registered as a weakness in advance (B3c). The version with teeth is

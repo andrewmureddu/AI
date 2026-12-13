@@ -15,7 +15,11 @@ projective/Grassmannian point and D10's composition-pinning account. **Corrected
 2026-12-08** (§6 D10 row, §7.0′(a)). D10 leg B's mean-field magnitudes, N^1.0252
 and c < 0 on 68.6%, were a sparse-level artifact, found while registering
 [D13](./experiments/D13-range-crossover/). The thermodynamic gap is 0.00113 per
-site, still extensive.*
+site, still extensive. **Updated 2026-12-13** (§6 stone count, §7.0′(a)) with
+D13's run. On the 1/r^α Potts ring the order-0 exponent falls with range at the
+wall sum's slope, but at α = 1.5 it sits 0.18 above the wall sum. P1 and P5
+failed, so b = 2 − α is not established. The mean-field magnitude is re-measured
+at +0.5% of the continuum value.*
 
 This document makes the whole structure legible in one read: what we're doing,
 what has actually been established, what is still a speculative stone, and the
@@ -354,9 +358,12 @@ exponent" premise had to fail.
   **Worked:** S1, S3, S5, S7, S9 (sharpened), S11 (strong form falsified), S18,
   S23, S25, S27, S26, S28. **Unworked:** S2, S4, S6, S8, S10, S12–S17,
   S19–S22, S24.
-- **12 discovery stones** (D1–D12, D7 reused once — see the register's numbering
+- **13 discovery stones** (D1–D13, D7 reused once — see the register's numbering
   note) in the new [`UNKNOWN-LAWS.md`](./questions/UNKNOWN-LAWS.md) register, **all
-  twelve now worked.** **D12** (the order-0 defect is the surface in 2-D, with the
+  thirteen now worked.** **D13** (the order-0 exponent across interaction range:
+  it falls with α at the wall sum's slope and the mean-field plateau has its
+  magnitude, +0.5%, but **P1 and P5 failed**, so b = 2 − α is not established; the
+  q = 3 leg could not decide Reynal & Diep's 0.91; N0). **D12** (the order-0 defect is the surface in 2-D, with the
   interface tension as prefactor; 3-D failed its band; D10's definition gains an
   intruder clause; N0). D1 (chart claim confirmed; formula deflated to N0–N1 by its
   own prior-art note), **D2** (the P0 answered — no fourth floor), **D6** (D1's
@@ -438,8 +445,16 @@ invariant × domain matrix: [`domains/README.md`](./domains/README.md).
    ln N. N0, as declared. ⟳ 2026-12-08: D10's own leg B had the same failure in the
    band's interior. Its mean-field magnitude is a three-composition level, and the
    thermodynamic gap is 150× smaller. See
-   [D13 §0](./experiments/D13-range-crossover/PREREGISTRATION.md). The original
-   text follows.*
+   [D13 §0](./experiments/D13-range-crossover/PREREGISTRATION.md). ⟳ 2026-12-13:
+   [D13](./experiments/D13-range-crossover/) ran "range sets the exponent" on a
+   1/r^α Potts ring. The exponent is 0.985, 0.869, 0.682 and 0.495 at α = 0.5,
+   1.25, 1.5 and 1.75, with no intruder at α = 3. It falls at the wall sum's
+   slope (0.187 against 0.194). The α = 0.5 plateau is mean field in exponent and
+   magnitude (D/N = 0.1688 against 0.1679). **But P1 failed**: 0.682 against
+   [0.42, 0.66], 0.18 above the wall sum's 0.502. **P5 failed too**: D/W is 21%
+   below κ̂ and still rising at N = 2048. So the classifier's plateaus and their
+   ordering hold, but the function b(α) = clip(2 − α, 0, 1) between them is not
+   established at these sizes. The original text follows.*
    D10's order-0 control is a 1-D
    chain whose entropy is exactly log-binomial, so its zero is nearly an identity.
    The version with teeth is an interacting short-range model in d ≥ 2 with a

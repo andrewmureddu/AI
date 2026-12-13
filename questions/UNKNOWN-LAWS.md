@@ -1316,9 +1316,33 @@ the defect turns on is untouched"), and the *Next* line of the
 [D12 log](../research-log/2026-11-19-D12-surface-defect.md). **Novelty: N0 for
 the asymptotic exponent, declared before the work. The finite-size crossover is
 the only candidate content, at N1 at most** (prior-art note below).
-**Status: ⟳ REGISTERED 2026-12-08. Pre-registration committed; no D13 defect has
-been computed.
+**Status: ⟳ RUN 2026-12-09 — 5 of 7 deciding predictions pass; P1 and P5 failed;
+P8 not discriminating.
 [`experiments/D13-range-crossover/`](../experiments/D13-range-crossover/).**
+
+> **⟳ Restraint pass (2026-12-13): the exponent falls with range at the wall
+> sum's slope, but its level is 0.18 too high at these sizes, so b = 2 − α is not
+> established.**
+>
+> **P1 ✗:** at α = 1.5, b = **0.682 ± 0.001** against [0.42, 0.66] (0 and 1
+> excluded). **P5 ✗:** at N = 2048, D/W = 2.142 against the measured
+> κ̂ = 2.719, **−21.2%** against a 20% tolerance. The two are one observation:
+> D/W rises at every size (1.30 → 2.14), with the local slope falling
+> 0.74 → 0.63. Whether D/W saturates at κ̂ is untested.
+> **P2 ✓** (α = 1.75: b = 0.495 ± 0.015, also 0.19 above its wall sum) and
+> **P3 ✓** (b(1.5) − b(1.75) = 0.187 against the wall sum's 0.194): the
+> slope is right, the level is not.
+> **P4 ✓, and the correction to D10 now has a measurement:** at α = 0.5,
+> b = 0.985 and D/N = **0.16875** against the continuum mean-field
+> **0.16787** (+0.5%). **P6 ✓:** α = 3 has no intruder (D ≤ 0.31).
+> **P7 ✓** (weak leg): b = 0.869, local slope falling 0.91 → 0.84.
+> **P8 n/d:** q = 3's defect is 0.29 at N = 2048, below the registered
+> precondition, so **Reynal & Diep's 0.91 is untouched**.
+> **Checks:** I1 ≤ 4.5e-13; I2 +0.007%; I3 failed at A, N = 512 and was rerun
+> wider (Amendment C, no verdict changed), and it stays failed at F, N = 128,
+> whose window cannot widen. I4 flags A256, B128 and B256, all far from the
+> defect's maximum. Novelty stays **N0** for the asymptotics. The crossover
+> account is neither confirmed nor refuted.
 
 **The claim.** D10 measured the order-0 defect at exponent 1 for mean-field
 (infinite-range) coexistence, and D12 at (d−1)/d for nearest-neighbour coexistence. Put

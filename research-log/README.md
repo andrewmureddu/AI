@@ -9,6 +9,7 @@ the map honest and reconstructable.
 
 ## Entries
 
+- [2026-12-13 — D13: the order-0 exponent falls with range at the right slope, but P1 and P5 failed](./2026-12-13-D13-range-crossover.md)
 - [2026-12-08 — D10 leg B's mean-field magnitudes were a sparse-level artifact](./2026-12-08-D10-mean-field-correction.md)
 - [2026-11-19 — D12: the order-0 defect is the surface in 2-D, and D10's definition needed a clause](./2026-11-19-D12-surface-defect.md)
 - [2026-08-04 — D11: the residue reconciled, and why D3's counterexample was never a fluke](./2026-08-04-D11-residue-reconciliation.md)

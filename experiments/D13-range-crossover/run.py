@@ -22,7 +22,8 @@ D is the intruder depth: N * max(s_hat - s) over the bins strictly inside the
 widest edge of the hull of the binned entropy s = ln Omega_bin / N.
 
 Run: python3 run.py            (compiles wl.c, runs missing jobs on all cores,
-                                 caches raw/; ~1.5-2 h on 4 cores from scratch)
+                                 caches raw/; roughly 10-15 h on 4 cores from scratch,
+                                 in checkpointed segments)
      python3 run.py --analyze   (analysis only, from raw/)
      python3 run.py --dry       (code check of this driver on tiny, unregistered
                                  sizes, in a scratch directory; not results)
